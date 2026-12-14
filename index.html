@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1f2a44">
+<title>Klassenbildschirm</title>
+<style>
+  :root{
+    --bg:#eef1f6; --panel:#ffffff; --ink:#1f2a44; --muted:#6b7488;
+    --accent:#2f6fed; --ok:#1f9d55; --warn:#e8a317; --bad:#d64545;
+    --postit:#fff27a; --postit-ink:#3b3410;
+    --r:18px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  /* Schrift wächst mit dem Bildschirm mit (breite Smartscreens) */
+  html{font-size:clamp(16px, calc(0.9vw + 0.4vh), 34px)}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;user-select:none}
+  button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+
+  .app{display:grid;height:100vh;grid-template-rows:auto 1fr;gap:14px;padding:14px}
+  header{display:flex;align-items:center;gap:16px;background:var(--ink);color:#fff;
+    border-radius:var(--r);padding:10px 20px}
+  header .clock{font-size:2.2rem;font-weight:700;font-variant-numeric:tabular-nums}
+  header .date{font-size:1.2rem;opacity:.8}
+  header .spacer{flex:1}
+  header .current{font-size:1.3rem;font-weight:600;display:flex;align-items:center;gap:10px}
+  .hbtn{background:rgba(255,255,255,.15);color:#fff;border-radius:12px;padding:10px 14px;font-size:1.1rem}
+
+  main{display:grid;grid-template-columns:1.35fr 1.15fr 1fr;gap:14px;min-height:0}
+  .panel{background:var(--panel);border-radius:var(--r);padding:16px;display:flex;flex-direction:column;
+    min-height:0;box-shadow:0 2px 8px rgba(31,42,68,.06)}
+  .panel h2{margin:0 0 10px;font-size:1.25rem;display:flex;align-items:center;gap:8px}
+  .panel h2 .spacer{flex:1}
+  .small{background:var(--bg);border-radius:10px;padding:8px 12px;font-size:1rem}
+
+  /* ---------- Ablauf ---------- */
+  .steps{overflow:auto;display:flex;flex-direction:column;gap:8px;padding-right:4px}
+  .step{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;
+    background:var(--bg);border-radius:14px;padding:10px 12px;border:3px solid transparent}
+  .step.done{opacity:.45}
+  .step.active{border-color:var(--accent);background:#e4ecff}
+  .step .ic{font-size:1.9rem;line-height:1;text-align:center;min-width:2.4rem}
+  .step .t{font-size:1.15rem;font-weight:650}
+  .step .m{font-size:.95rem;color:var(--muted);margin-top:2px}
+  .step .go{background:var(--accent);color:#fff;border-radius:10px;padding:8px 10px;font-size:1rem;white-space:nowrap}
+  .step .edit{background:transparent;font-size:1.3rem;padding:6px}
+  .legend{margin-top:auto;padding-top:10px;font-size:.85rem;color:var(--muted)}
+
+  /* ---------- Countdown ---------- */
+  .timer{align-items:center;justify-content:space-between;text-align:center}
+  .tlabel{font-size:1.3rem;color:var(--muted);min-height:1.6rem}
+  .ring{position:relative;width:min(30vw,46vh);aspect-ratio:1}
+  .ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+  .ring circle{fill:none;stroke-width:14}
+  .ring .bgc{stroke:#e3e8f1}
+  .ring .fg{stroke:var(--ok);stroke-linecap:round;transition:stroke-dashoffset .25s linear,stroke .3s}
+  .ring .time{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    font-size:min(9vw,14vh);font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-1px}
+  .ring.adjust .time{cursor:pointer}
+  .timer.finished .ring .time{animation:blink .6s steps(2) infinite;color:var(--bad)}
+  @keyframes blink{50%{opacity:.15}}
+  .presets{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+  .presets button{background:var(--bg);border-radius:12px;padding:10px 14px;font-size:1.15rem;font-weight:600;min-width:64px}
+  .adj{display:flex;gap:8px;justify-content:center}
+  .adj button{background:var(--bg);border-radius:12px;padding:10px 14px;font-size:1.1rem;font-weight:600}
+  .controls{display:flex;gap:12px}
+  .controls button{border-radius:16px;padding:14px 26px;font-size:1.35rem;font-weight:700;color:#fff}
+  .b-start{background:var(--ok)} .b-pause{background:var(--warn)} .b-reset{background:#8a93a6}
+
+  /* ---------- Post-it ---------- */
+  .postit{background:var(--postit);color:var(--postit-ink);transform:rotate(-1.2deg);
+    box-shadow:0 10px 18px rgba(0,0,0,.14);border-radius:4px 4px 18px 4px;position:relative}
+  .postit::before{content:"";position:absolute;top:-12px;left:50%;width:90px;height:26px;
+    transform:translateX(-50%) rotate(2deg);background:rgba(255,255,255,.55);border-radius:3px}
+  .postit h2{font-size:1.4rem}
+  .goals{list-style:none;padding:0;margin:0;overflow:auto;font-size:1.3rem;line-height:1.35}
+  .goals li{display:flex;gap:10px;padding:8px 0;border-bottom:1px dashed rgba(59,52,16,.25)}
+  .goals li .chk{font-size:1.4rem}
+  .goals li.ok .txt{font-weight:650}
+  .goals .intro{font-style:italic;font-size:1.05rem;border:0;padding-bottom:4px}
+
+  /* ---------- Dialog ---------- */
+  .modal{position:fixed;inset:0;background:rgba(20,26,40,.55);display:none;align-items:center;justify-content:center;z-index:10}
+  .modal.open{display:flex}
+  .dlg{background:#fff;border-radius:22px;padding:22px;width:min(760px,94vw);max-height:92vh;overflow:auto}
+  .dlg h3{margin:0 0 14px;font-size:1.4rem}
+  .dlg label{display:block;font-weight:650;margin:14px 0 6px}
+  .dlg input,.dlg textarea{width:100%;font:inherit;font-size:1.2rem;padding:10px 12px;border:2px solid #d5dbe6;border-radius:12px;user-select:text}
+  .dlg textarea{min-height:170px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chips button{background:var(--bg);border-radius:12px;padding:10px 12px;font-size:1.05rem;border:3px solid transparent}
+  .chips button.sel{border-color:var(--accent);background:#e4ecff}
+  .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px;align-items:center}
+  .row .spacer{flex:1}
+  .row button{border-radius:12px;padding:12px 18px;font-size:1.1rem;font-weight:650;background:var(--bg)}
+  .row .primary{background:var(--accent);color:#fff}
+  .row .danger{background:#fde8e8;color:var(--bad)}
+  .mins{display:flex;align-items:center;gap:10px}
+  .mins button{background:var(--bg);border-radius:12px;width:54px;height:50px;font-size:1.5rem;font-weight:700}
+  .mins input{width:110px;text-align:center}
+
+  @media (max-width:900px){
+    html,body{overflow:auto}
+    main{grid-template-columns:1fr}
+    .ring{width:min(70vw,45vh)}
+    .ring .time{font-size:min(16vw,10vh)}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="clock" id="clock">--:--</div>
+    <div class="date" id="date"></div>
+    <div class="spacer"></div>
+    <div class="current" id="current"></div>
+    <div class="spacer"></div>
+    <button class="hbtn" id="shareBtn" title="Planung als Link weitergeben">🔗 Planung senden</button>
+    <button class="hbtn" id="fsBtn" title="Vollbild">⛶ Vollbild</button>
+  </header>
+
+  <main>
+    <!-- Ablauf -->
+    <section class="panel">
+      <h2>🗺️ Unterrichtsablauf <span class="spacer"></span>
+        <button class="small" id="addStep">＋ Phase</button></h2>
+      <div class="steps" id="steps"></div>
+      <div class="legend" id="legend"></div>
+    </section>
+
+    <!-- Countdown -->
+    <section class="panel timer" id="timerPanel">
+      <div class="tlabel" id="tlabel">Countdown</div>
+      <div class="ring adjust" id="ring">
+        <svg viewBox="0 0 200 200"><circle class="bgc" cx="100" cy="100" r="90"/>
+          <circle class="fg" id="arc" cx="100" cy="100" r="90"/></svg>
+        <div class="time" id="time">05:00</div>
+      </div>
+      <div class="adj">
+        <button data-add="-60">−1 min</button><button data-add="-10">−10 s</button>
+        <button data-add="10">+10 s</button><button data-add="60">+1 min</button>
+      </div>
+      <div class="presets" id="presets"></div>
+      <div class="controls">
+        <button class="b-start" id="startBtn">▶ Start</button>
+        <button class="b-reset" id="resetBtn">↺ Zurück</button>
+      </div>
+    </section>
+
+    <!-- Post-it -->
+    <section class="panel postit" id="postit">
+      <h2>🎯 Lernziele <span class="spacer"></span><button class="small" id="editGoals" style="background:rgba(255,255,255,.5)">✏️</button></h2>
+      <ul class="goals" id="goals"></ul>
+    </section>
+  </main>
+</div>
+
+<!-- Dialog: Phase -->
+<div class="modal" id="stepModal">
+  <div class="dlg">
+    <h3 id="stepDlgTitle">Phase bearbeiten</h3>
+    <label>Was passiert?</label>
+    <input id="fTitle" placeholder="z. B. Text lesen und markieren">
+    <label>Dauer (Minuten)</label>
+    <div class="mins"><button id="mMinus">−</button><input id="fMin" type="number" min="0" max="120" inputmode="numeric"><button id="mPlus">＋</button></div>
+    <label>Sozialform</label>
+    <div class="chips" id="fSozial"></div>
+    <label>Arbeitsform</label>
+    <div class="chips" id="fArbeit"></div>
+    <div class="row">
+      <button class="danger" id="delStep">🗑 Löschen</button>
+      <button id="upStep">▲</button><button id="downStep">▼</button>
+      <span class="spacer"></span>
+      <button id="cancelStep">Abbrechen</button>
+      <button class="primary" id="saveStep">Speichern</button>
+    </div>
+  </div>
+</div>
+
+<!-- Dialog: Lernziele -->
+<div class="modal" id="goalModal">
+  <div class="dlg">
+    <h3>Lernziele bearbeiten</h3>
+    <label>Einleitung</label>
+    <input id="gIntro" placeholder="Am Ende der Stunde kann ich …">
+    <label>Ein Lernziel pro Zeile</label>
+    <textarea id="gList"></textarea>
+    <div class="row"><span class="spacer"></span>
+      <button id="cancelGoals">Abbrechen</button>
+      <button class="primary" id="saveGoals">Speichern</button>
+    </div>
+  </div>
+</div>
+
+<!-- Dialog: Planung als Link -->
+<div class="modal" id="shareModal">
+  <div class="dlg">
+    <h3>🔗 Planung aufs Tablet bringen</h3>
+    <p style="margin:0 0 10px;font-size:1.05rem;line-height:1.4">
+      Dieser Link enthält deinen Ablauf und die Lernziele.<br>
+      Schick ihn dir selbst (z.&nbsp;B. per Gmail oder Google Keep) und öffne ihn auf dem Tablet –
+      die Planung wird dort übernommen.</p>
+    <textarea id="shareLink" readonly style="min-height:110px;font-size:.9rem;word-break:break-all"></textarea>
+    <div class="row"><span id="shareMsg" style="color:var(--ok);font-weight:650"></span><span class="spacer"></span>
+      <button id="closeShare">Schliessen</button>
+      <button class="primary" id="copyShare">📋 Link kopieren</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ===== Kataloge ===== */
+const SOZIAL = {
+  EA:{icon:"👤",name:"Einzelarbeit"},
+  PA:{icon:"👥",name:"Partnerarbeit"},
+  GA:{icon:"👨‍👩‍👧‍👦",name:"Gruppenarbeit"},
+  PL:{icon:"🏫",name:"Plenum"}
+};
+const ARBEIT = {
+  lesen:{icon:"📖",name:"Lesen"},
+  schreiben:{icon:"✍️",name:"Schreiben"},
+  zuhoeren:{icon:"👂",name:"Zuhören"},
+  diskutieren:{icon:"💬",name:"Diskutieren"},
+  ueben:{icon:"🧮",name:"Üben"},
+  recherche:{icon:"🔎",name:"Recherchieren"},
+  praesentieren:{icon:"📢",name:"Präsentieren"},
+  gestalten:{icon:"🎨",name:"Gestalten"},
+  experiment:{icon:"🧪",name:"Experimentieren"},
+  bewegung:{icon:"🏃",name:"Bewegung"},
+  pause:{icon:"☕",name:"Pause"}
+};
+
+/* ===== Speicher ===== */
+const KEY = "klassenbildschirm-v1";
+const DEFAULT = {
+  steps:[
+    {title:"Begrüssung & Einstieg", min:5, sozial:"PL", arbeit:"zuhoeren"},
+    {title:"Text lesen und markieren", min:10, sozial:"EA", arbeit:"lesen"},
+    {title:"Ergebnisse austauschen", min:8, sozial:"PA", arbeit:"diskutieren"},
+    {title:"Plakat erstellen", min:15, sozial:"GA", arbeit:"gestalten"},
+    {title:"Präsentation & Abschluss", min:7, sozial:"PL", arbeit:"praesentieren"}
+  ],
+  active:0,
+  goalsIntro:"Am Ende der Stunde kann ich …",
+  goals:["… die wichtigsten Aussagen eines Textes herausschreiben.","… meine Meinung mit einem Argument begründen.","… Ergebnisse in der Gruppe verständlich präsentieren."],
+  goalsDone:[],
+  lastTimer:300
+};
+let S;
+try{ S = Object.assign({}, DEFAULT, JSON.parse(localStorage.getItem(KEY)||"{}")); }catch(e){ S = {...DEFAULT}; }
+const save = () => { try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} };
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+/* ===== Uhr ===== */
+function tickClock(){
+  const d = new Date();
+  $("clock").textContent = d.toLocaleTimeString("de-CH",{hour:"2-digit",minute:"2-digit"});
+  $("date").textContent = d.toLocaleDateString("de-CH",{weekday:"long",day:"numeric",month:"long"});
+}
+tickClock(); setInterval(tickClock, 1000);
+
+/* ===== Ablauf ===== */
+function renderSteps(){
+  const box = $("steps"); box.innerHTML = "";
+  S.steps.forEach((st,i) => {
+    const so = SOZIAL[st.sozial]||{icon:"",name:""}, ar = ARBEIT[st.arbeit]||{icon:"",name:""};
+    const el = document.createElement("div");
+    el.className = "step" + (i===S.active?" active":"") + (i<S.active?" done":"");
+    el.innerHTML = `<div class="ic">${so.icon}<br>${ar.icon}</div>
+      <div><div class="t">${esc(st.title)}</div><div class="m">${so.name} · ${ar.name} · ${st.min} min</div></div>
+      <div><button class="go">⏱ ${st.min}′</button><button class="edit">✏️</button></div>`;
+    el.addEventListener("click", e => {
+      if(e.target.closest(".edit")) return openStep(i);
+      S.active = i; save(); renderSteps();
+      if(e.target.closest(".go")){ setTimer(st.min*60, st.title); startTimer(); }
+    });
+    box.appendChild(el);
+  });
+  const cur = S.steps[S.active];
+  $("current").innerHTML = cur ? `${SOZIAL[cur.sozial]?.icon||""} ${ARBEIT[cur.arbeit]?.icon||""} ${esc(cur.title)}` : "";
+  const total = S.steps.reduce((a,s)=>a+(+s.min||0),0);
+  $("legend").textContent = `Gesamt: ${total} min · Antippen = aktuelle Phase · ⏱ = Timer starten`;
+}
+
+let editIdx = -1, fSoz = "EA", fArb = "lesen";
+function chips(boxId, cat, getSel, setSel){
+  const box = $(boxId); box.innerHTML = "";
+  Object.entries(cat).forEach(([k,v]) => {
+    const b = document.createElement("button");
+    b.textContent = `${v.icon} ${v.name}`;
+    if(k===getSel()) b.className = "sel";
+    b.onclick = () => { setSel(k); chips(boxId,cat,getSel,setSel); };
+    box.appendChild(b);
+  });
+}
+function openStep(i){
+  editIdx = i;
+  const st = i>=0 ? S.steps[i] : {title:"", min:10, sozial:"EA", arbeit:"lesen"};
+  $("stepDlgTitle").textContent = i>=0 ? "Phase bearbeiten" : "Neue Phase";
+  $("fTitle").value = st.title; $("fMin").value = st.min;
+  fSoz = st.sozial; fArb = st.arbeit;
+  chips("fSozial", SOZIAL, ()=>fSoz, k=>fSoz=k);
+  chips("fArbeit", ARBEIT, ()=>fArb, k=>fArb=k);
+  ["delStep","upStep","downStep"].forEach(id => $(id).style.display = i>=0 ? "" : "none");
+  $("stepModal").classList.add("open");
+}
+const closeStep = () => $("stepModal").classList.remove("open");
+$("addStep").onclick = () => openStep(-1);
+$("cancelStep").onclick = closeStep;
+$("mMinus").onclick = () => $("fMin").value = Math.max(0, (+$("fMin").value||0) - 1);
+$("mPlus").onclick  = () => $("fMin").value = Math.min(120, (+$("fMin").value||0) + 1);
+$("saveStep").onclick = () => {
+  const st = {title:$("fTitle").value.trim()||"Phase", min:Math.max(0,+$("fMin").value||0), sozial:fSoz, arbeit:fArb};
+  if(editIdx>=0) S.steps[editIdx] = st; else S.steps.push(st);
+  save(); renderSteps(); closeStep();
+};
+$("delStep").onclick = () => {
+  if(!confirm("Diese Phase löschen?")) return;
+  S.steps.splice(editIdx,1); S.active = Math.min(S.active, Math.max(0,S.steps.length-1));
+  save(); renderSteps(); closeStep();
+};
+function move(d){
+  const j = editIdx + d; if(j<0 || j>=S.steps.length) return;
+  [S.steps[editIdx], S.steps[j]] = [S.steps[j], S.steps[editIdx]];
+  if(S.active===editIdx) S.active=j; else if(S.active===j) S.active=editIdx;
+  editIdx = j; save(); renderSteps();
+}
+$("upStep").onclick = () => move(-1);
+$("downStep").onclick = () => move(1);
+
+/* ===== Countdown ===== */
+const R = 90, C = 2*Math.PI*R;
+$("arc").style.strokeDasharray = C;
+let total = S.lastTimer, left = S.lastTimer, endAt = 0, running = false, raf = 0;
+
+const fmt = s => { s = Math.max(0, Math.ceil(s)); const m = Math.floor(s/60), r = s%60;
+  return (m>=60 ? Math.floor(m/60)+":"+String(m%60).padStart(2,"0") : String(m).padStart(2,"0")) + ":" + String(r).padStart(2,"0"); };
+
+function drawTimer(){
+  $("time").textContent = fmt(left);
+  const frac = total>0 ? left/total : 0;
+  $("arc").style.strokeDashoffset = C*(1-frac);
+  $("arc").style.stroke = frac>0.5 ? "var(--ok)" : frac>0.2 ? "var(--warn)" : "var(--bad)";
+  $("startBtn").textContent = running ? "⏸ Pause" : (left<total && left>0 ? "▶ Weiter" : "▶ Start");
+  $("startBtn").className = running ? "b-pause" : "b-start";
+}
+function setTimer(sec, label){
+  stopLoop(); $("timerPanel").classList.remove("finished");
+  total = left = Math.max(0, Math.min(sec, 5*3600));
+  S.lastTimer = total; save();
+  $("tlabel").textContent = label || "Countdown";
+  drawTimer();
+}
+function loop(){
+  left = (endAt - Date.now())/1000;
+  if(left<=0){ left = 0; running = false; drawTimer(); finished(); return; }
+  drawTimer(); raf = requestAnimationFrame(loop);
+}
+function startTimer(){
+  if(left<=0) left = total;
+  if(left<=0) return;
+  $("timerPanel").classList.remove("finished");
+  running = true; endAt = Date.now() + left*1000; unlockAudio(); keepAwake(); loop();
+}
+function stopLoop(){ running = false; cancelAnimationFrame(raf); }
+$("startBtn").onclick = () => { if(running){ stopLoop(); drawTimer(); } else startTimer(); };
+$("resetBtn").onclick = () => setTimer(total, $("tlabel").textContent);
+document.querySelectorAll("[data-add]").forEach(b => b.onclick = () => {
+  const add = +b.dataset.add;
+  if(running){ endAt += add*1000; total = Math.max(total + add, 1); left = (endAt-Date.now())/1000;
+    if(left<=0){ left=0; } drawTimer(); }
+  else { const v = Math.max(0, left + add); setTimer(v, $("tlabel").textContent); }
+});
+[1,3,5,10,15,20,30,45].forEach(m => {
+  const b = document.createElement("button"); b.textContent = m + "′";
+  b.onclick = () => setTimer(m*60, "Countdown"); $("presets").appendChild(b);
+});
+/* Antippen der Zeit = Minuten direkt eingeben */
+$("time").onclick = () => {
+  if(running) return;
+  const v = prompt("Wie viele Minuten? (z. B. 7 oder 2.5)", Math.round(total/60*10)/10);
+  if(v===null) return; const n = parseFloat(String(v).replace(",","."));
+  if(!isNaN(n)) setTimer(Math.round(n*60), "Countdown");
+};
+
+/* Ton am Ende */
+let actx;
+function unlockAudio(){ try{ actx = actx || new (window.AudioContext||window.webkitAudioContext)(); actx.resume(); }catch(e){} }
+function beep(t, f){ const o = actx.createOscillator(), g = actx.createGain();
+  o.frequency.value = f; o.type = "sine"; o.connect(g); g.connect(actx.destination);
+  g.gain.setValueAtTime(0.0001, actx.currentTime+t); g.gain.exponentialRampToValueAtTime(0.4, actx.currentTime+t+0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime+t+0.45); o.start(actx.currentTime+t); o.stop(actx.currentTime+t+0.5); }
+function finished(){
+  $("timerPanel").classList.add("finished");
+  if(actx){ [0,0.55,1.1].forEach((t,i)=>beep(t, [660,660,880][i])); }
+}
+
+/* ===== Lernziele ===== */
+function renderGoals(){
+  const ul = $("goals"); ul.innerHTML = "";
+  if(S.goalsIntro){ const li = document.createElement("li"); li.className="intro"; li.textContent = S.goalsIntro; ul.appendChild(li); }
+  S.goals.forEach((g,i) => {
+    const li = document.createElement("li"); const ok = S.goalsDone.includes(i);
+    li.className = ok ? "ok" : "";
+    li.innerHTML = `<span class="chk">${ok?"✅":"⬜"}</span><span class="txt">${esc(g)}</span>`;
+    li.onclick = () => { S.goalsDone = ok ? S.goalsDone.filter(x=>x!==i) : [...S.goalsDone, i]; save(); renderGoals(); };
+    ul.appendChild(li);
+  });
+}
+$("editGoals").onclick = () => { $("gIntro").value = S.goalsIntro; $("gList").value = S.goals.join("\n"); $("goalModal").classList.add("open"); };
+$("cancelGoals").onclick = () => $("goalModal").classList.remove("open");
+$("saveGoals").onclick = () => {
+  S.goalsIntro = $("gIntro").value.trim();
+  S.goals = $("gList").value.split("\n").map(s=>s.trim()).filter(Boolean);
+  S.goalsDone = []; save(); renderGoals(); $("goalModal").classList.remove("open");
+};
+
+/* ===== Vollbild & Bildschirm wach halten ===== */
+$("fsBtn").onclick = () => {
+  if(document.fullscreenElement) document.exitFullscreen();
+  else document.documentElement.requestFullscreen?.();
+};
+let wake;
+async function keepAwake(){ try{ if(!wake && navigator.wakeLock){ wake = await navigator.wakeLock.request("screen"); wake.addEventListener("release",()=>wake=null); } }catch(e){} }
+document.addEventListener("visibilitychange", () => { if(document.visibilityState==="visible") keepAwake(); });
+document.addEventListener("click", keepAwake, {once:true});
+
+/* ===== Planung als Link senden / empfangen ===== */
+const toB64 = str => btoa(String.fromCharCode(...new TextEncoder().encode(str))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+const fromB64 = b => { b = b.replace(/-/g,"+").replace(/_/g,"/"); while(b.length%4) b += "=";
+  return new TextDecoder().decode(Uint8Array.from(atob(b), c => c.charCodeAt(0))); };
+$("shareBtn").onclick = () => {
+  const data = {steps:S.steps, goalsIntro:S.goalsIntro, goals:S.goals};
+  $("shareLink").value = location.href.split("#")[0] + "#plan=" + toB64(JSON.stringify(data));
+  $("shareMsg").textContent = "";
+  $("shareModal").classList.add("open");
+};
+$("closeShare").onclick = () => $("shareModal").classList.remove("open");
+$("copyShare").onclick = async () => {
+  const t = $("shareLink");
+  try{ await navigator.clipboard.writeText(t.value); }catch(e){ t.select(); document.execCommand("copy"); }
+  $("shareMsg").textContent = "✔ Kopiert";
+};
+function importFromLink(){
+  const m = location.hash.match(/plan=([^&]+)/); if(!m) return;
+  try{
+    const d = JSON.parse(fromB64(m[1]));
+    if(Array.isArray(d.steps) && confirm("Neue Planung aus dem Link übernehmen?\n(Die aktuelle Planung auf diesem Gerät wird ersetzt.)")){
+      S.steps = d.steps; S.goalsIntro = d.goalsIntro || ""; S.goals = d.goals || [];
+      S.goalsDone = []; S.active = 0; save();
+    }
+  }catch(e){ alert("Der Link konnte nicht gelesen werden."); }
+  history.replaceState(null, "", location.href.split("#")[0]);
+}
+
+importFromLink();
+renderSteps(); renderGoals(); setTimer(S.lastTimer, "Countdown");
+</script>
+</body>
+</html>
