@@ -57,7 +57,7 @@
     scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.35) transparent}
   .step{display:grid;grid-template-columns:2.5rem 1fr auto;gap:10px;align-items:center;background:rgba(255,255,255,.1);
     border-radius:12px;padding:6px 8px 6px 10px;cursor:pointer}
-  .step .ic{font-size:1.45rem;line-height:1;text-align:center;display:flex;flex-direction:column;align-items:center;gap:.45rem}
+  .step .ic{font-size:1.45rem;line-height:1;text-align:center;display:flex;flex-direction:column;align-items:center;gap:.9rem}
   .step .t{font-size:1.25rem;font-weight:650;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
   .step .bar{height:5px;border-radius:3px;background:rgba(255,255,255,.25);margin-top:5px;overflow:hidden}
   .step .bar i{display:block;height:100%;background:var(--orange);width:0}
@@ -67,25 +67,27 @@
   .step.done{opacity:.55}
   .step.now{background:var(--orange-l);color:var(--ink)}
   .step.now .bar{background:rgba(0,0,0,.1)}
+  .step.over .bar i{background:var(--red)}
   .step.now .act button{background:rgba(0,0,0,.08)}
   .empty{opacity:.85;font-size:1rem;padding:10px 4px}
 
   /* Mitte: Timer klein + Notiz */
   .mid{display:grid;grid-template-rows:auto 1fr;gap:20px;min-height:0}
   .timer{flex-direction:row;align-items:center;gap:14px;padding:10px 14px}
-  .ring{position:relative;width:min(13vw,22vh);aspect-ratio:1;flex:none;cursor:pointer}
+  .ring{position:relative;width:min(16vw,27vh);aspect-ratio:1;flex:none;cursor:pointer}
   .ring svg{width:100%;height:100%;transform:rotate(-90deg)}
   .ring circle{fill:none;stroke-width:13}
   .ring .bgc{stroke:#ece4d6}
   .ring .fg{stroke:var(--green);stroke-linecap:round;transition:stroke-dashoffset .25s linear,stroke .3s}
   .ring .time{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
-    font-size:min(3.6vw,6vh);font-weight:800;font-variant-numeric:tabular-nums}
+    font-size:min(4.4vw,7.4vh);font-weight:800;font-variant-numeric:tabular-nums}
   .timer.finished .time{animation:blink .6s steps(2) infinite;color:var(--red)}
   @keyframes blink{50%{opacity:.15}}
-  .tside{flex:1;display:flex;flex-direction:column;gap:6px;min-width:0}
+  .tside{flex:1;display:flex;flex-direction:column;align-items:flex-end;text-align:right;gap:6px;min-width:0}
   .tside .lbl{font-size:1rem;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .tside .sub{font-size:.8rem;color:var(--muted)}
-  .tiny{display:flex;flex-wrap:wrap;gap:4px}
+  .tiny{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px}
+  .tiny.one{flex-wrap:nowrap}
   .tiny button{background:#efe7d9;border-radius:7px;padding:3px 7px;font-size:.72rem;color:#5c5446}
   .tiny .go{background:var(--green);color:#fff;font-weight:700;padding:4px 12px;font-size:.8rem}
   .tiny .go.pause{background:var(--orange);color:#3a2408}
@@ -213,6 +215,7 @@
             <button class="go" id="startBtn">▶</button><button id="resetBtn">↺</button>
             <button data-add="-60">−1′</button><button data-add="60">+1′</button>
           </div>
+          <div class="tiny one" id="presets"></div>
         </div>
       </section>
       <section class="card note">
@@ -474,6 +477,8 @@ function renderSteps(){
       <div class="act"><button class="go" title="Timer starten">⏱</button><button class="edit" title="Bearbeiten">✏️</button></div>`;
     el.onclick = e => {
       if(e.target.closest(".edit")) return openStep(i);
+      const ph = S.phase;
+      if(!(ph && ph.file===blk().file && ph.idx===i)) S.phase = {file:blk().file, idx:i, start:Date.now()};
       S.active = i; save(); renderSteps();
       if(e.target.closest(".go")){ setTimer(st.min*60, st.titel); timerFor = {file:blk().file, idx:i}; startTimer(); }
     };
@@ -482,11 +487,17 @@ function renderSteps(){
   drawStepBar();
   const nowEl = box.querySelector(".now"); if(nowEl) nowEl.scrollIntoView({block:"nearest"});
 }
+// Phasen-Uhr: läuft ab dem Antippen einer Phase, unabhängig vom Countdown
 function drawStepBar(){
-  if(!timerFor || timerFor.file!==blk().file) return;
-  const el = $("steps").children[timerFor.idx]; if(!el) return;
-  const i = el.querySelector(".bar i"); if(i) i.style.width = (total>0 ? (1-left/total)*100 : 0) + "%";
+  const p = S.phase; if(!p || p.file!==blk().file) return;
+  const st = blk().data.phasen[p.idx], el = $("steps").children[p.idx]; if(!st || !el) return;
+  const sec = (Date.now()-p.start)/1000, dur = st.min*60, frac = dur>0 ? sec/dur : 0;
+  const i = el.querySelector(".bar i"); if(i) i.style.width = Math.min(1,frac)*100 + "%";
+  el.classList.toggle("over", frac>=1);
+  const m = el.querySelector(".m span:last-child");
+  if(m) m.textContent = frac<1 ? `noch ${Math.ceil((dur-sec)/60)}′ von ${st.min}′` : `${st.min}′ · +${Math.floor((sec-dur)/60)}′`;
 }
+setInterval(drawStepBar, 1000);
 
 let editIdx=-1, fSoz="EA", fArb="lesen";
 function chips(boxId, cat, getSel, setSel){
@@ -520,12 +531,14 @@ $("saveStep").onclick = () => {
 $("delStep").onclick = () => {
   if(!confirm("Diese Phase löschen?")) return;
   const P = blk().data.phasen; P.splice(editIdx,1); S.active = Math.min(S.active, Math.max(0,P.length-1));
+  if(S.phase && S.phase.file===blk().file){ if(S.phase.idx===editIdx) S.phase=null; else if(S.phase.idx>editIdx) S.phase.idx--; }
   markDirty(); renderSteps(); renderBar(); closeStep();
 };
 function moveStep(d){
   const P = blk().data.phasen, j = editIdx+d; if(j<0||j>=P.length) return;
   [P[editIdx],P[j]] = [P[j],P[editIdx]];
   if(S.active===editIdx) S.active=j; else if(S.active===j) S.active=editIdx;
+  const ph = S.phase; if(ph && ph.file===blk().file){ if(ph.idx===editIdx) ph.idx=j; else if(ph.idx===j) ph.idx=editIdx; }
   editIdx = j; markDirty(); renderSteps();
 }
 $("upStep").onclick = () => moveStep(-1);
@@ -590,7 +603,6 @@ function drawTimer(){
   $("arc").style.stroke = frac>0.5 ? "var(--green)" : frac>0.2 ? "var(--orange)" : "var(--red)";
   $("tsub").textContent = left<=0 && total>0 ? "Zeit ist um!" : `noch ${Math.ceil(left/60)} von ${Math.round(total/60)} Minuten`;
   $("startBtn").textContent = running ? "⏸" : "▶"; $("startBtn").classList.toggle("pause", running);
-  drawStepBar();
 }
 function setTimer(sec, label){
   stopLoop(); $("timerPanel").classList.remove("finished"); timerFor = null;
@@ -610,9 +622,9 @@ function startTimer(){
 function stopLoop(){ running = false; cancelAnimationFrame(raf); }
 $("startBtn").onclick = () => { if(running){ stopLoop(); drawTimer(); } else startTimer(); };
 $("resetBtn").onclick = () => { const tf = timerFor; setTimer(total, $("tlabel").textContent); timerFor = tf; drawTimer(); };
-[1,3,5,10,15,20,30,45].forEach(m => {
+[2,5,10,20,45].forEach(m => {
   const b = document.createElement("button"); b.textContent = m+"′";
-  b.onclick = () => setTimer(m*60, "Countdown"); $("tiny").appendChild(b);
+  b.onclick = () => setTimer(m*60, "Countdown"); $("presets").appendChild(b);
 });
 document.querySelectorAll("[data-add]").forEach(b => b.onclick = () => {
   const add = +b.dataset.add;
