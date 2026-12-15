@@ -4,159 +4,240 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#1f2a44">
+<meta name="theme-color" content="#1f4d3a">
 <title>Klassenbildschirm</title>
 <style>
   :root{
-    --bg:#eef1f6; --panel:#ffffff; --ink:#1f2a44; --muted:#6b7488;
-    --accent:#2f6fed; --ok:#1f9d55; --warn:#e8a317; --bad:#d64545;
-    --postit:#fff27a; --postit-ink:#3b3410;
-    --r:18px;
+    --bg1:#1f4d3a; --bg2:#2f6b4f;
+    --card:#fdf8f0; --ink:#1e3a2e; --muted:#6f7d74;
+    --green:#2f7a55; --orange:#f0a04b; --orange-l:#fde9d1;
+    --postit:#fff1a8; --postit-ink:#3b3410;
+    --red:#d64545; --yellow:#f2c230; --ok:#38c172;
+    --r:16px;
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  /* Schrift wächst mit dem Bildschirm mit (breite Smartscreens) */
-  html{font-size:clamp(16px, calc(0.9vw + 0.4vh), 34px)}
-  html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
-    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;user-select:none}
+  html{font-size:clamp(14px, calc(0.8vw + 0.35vh), 32px)}
+  html,body{margin:0;height:100%;overflow:hidden;font-family:system-ui,"Segoe UI",Roboto,sans-serif;color:var(--ink);user-select:none}
+  body{background:radial-gradient(1200px 700px at 75% 20%, #3f8a63 0%, transparent 60%),linear-gradient(135deg,var(--bg1),var(--bg2))}
   button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
 
-  .app{display:grid;height:100vh;grid-template-rows:auto 1fr;gap:14px;padding:14px}
-  header{display:flex;align-items:center;gap:16px;background:var(--ink);color:#fff;
-    border-radius:var(--r);padding:10px 20px}
-  header .clock{font-size:2.2rem;font-weight:700;font-variant-numeric:tabular-nums}
-  header .date{font-size:1.2rem;opacity:.8}
-  header .spacer{flex:1}
-  header .current{font-size:1.3rem;font-weight:600;display:flex;align-items:center;gap:10px}
-  .hbtn{background:rgba(255,255,255,.15);color:#fff;border-radius:12px;padding:10px 14px;font-size:1.1rem}
+  .app{display:grid;height:100vh;grid-template-rows:auto 1fr auto;gap:10px;padding:10px}
 
-  main{display:grid;grid-template-columns:1.35fr 1.15fr 1fr;gap:14px;min-height:0}
-  .panel{background:var(--panel);border-radius:var(--r);padding:16px;display:flex;flex-direction:column;
-    min-height:0;box-shadow:0 2px 8px rgba(31,42,68,.06)}
-  .panel h2{margin:0 0 10px;font-size:1.25rem;display:flex;align-items:center;gap:8px}
-  .panel h2 .spacer{flex:1}
-  .small{background:var(--bg);border-radius:10px;padding:8px 12px;font-size:1rem}
+  /* ---------- Titelbalken ---------- */
+  header{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;
+    background:rgba(16,40,30,.55);color:#fff;border-radius:var(--r);padding:6px 16px}
+  .h-left{display:flex;align-items:baseline;gap:14px;min-width:0}
+  .clock{font-size:2rem;font-weight:800;font-variant-numeric:tabular-nums}
+  .date{font-size:1.05rem;opacity:.85;white-space:nowrap}
+  .h-mid{text-align:center;min-width:0;max-width:50vw}
+  .h-mid .over{font-size:.82rem;opacity:.75;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .h-mid .topic{font-size:1.6rem;font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .h-right{display:flex;justify-content:flex-end;gap:8px}
+  .hbtn{background:rgba(255,255,255,.14);color:#fff;border-radius:10px;padding:7px 12px;font-size:.95rem;white-space:nowrap}
+  .hbtn.save{background:rgba(255,255,255,.14)}
+  .hbtn.save.dirty{background:var(--orange);color:#3a2408;font-weight:700}
 
-  /* ---------- Ablauf ---------- */
-  .steps{overflow:auto;display:flex;flex-direction:column;gap:8px;padding-right:4px}
-  .step{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;
-    background:var(--bg);border-radius:14px;padding:10px 12px;border:3px solid transparent}
-  .step.done{opacity:.45}
-  .step.active{border-color:var(--accent);background:#e4ecff}
-  .step .ic{font-size:1.9rem;line-height:1;text-align:center;min-width:2.4rem}
-  .step .t{font-size:1.15rem;font-weight:650}
-  .step .m{font-size:.95rem;color:var(--muted);margin-top:2px}
-  .step .go{background:var(--accent);color:#fff;border-radius:10px;padding:8px 10px;font-size:1rem;white-space:nowrap}
-  .step .edit{background:transparent;font-size:1.3rem;padding:6px}
-  .legend{margin-top:auto;padding-top:10px;font-size:.85rem;color:var(--muted)}
+  /* ---------- Hauptbereich ---------- */
+  main{display:grid;grid-template-columns:1fr 1.15fr 1.2fr 4.6rem;gap:10px;min-height:0;position:relative}
+  .card{background:var(--card);border-radius:var(--r);padding:12px 14px;display:flex;flex-direction:column;min-height:0;
+    box-shadow:0 6px 18px rgba(0,0,0,.18)}
+  .card h2{margin:0 0 8px;font-size:1.15rem;display:flex;align-items:center;gap:8px}
+  .card h2 .sp{flex:1}
+  .mini{background:rgba(0,0,0,.07);border-radius:8px;padding:3px 9px;font-size:.8rem;color:var(--muted)}
 
-  /* ---------- Countdown ---------- */
-  .timer{align-items:center;justify-content:space-between;text-align:center}
-  .tlabel{font-size:1.3rem;color:var(--muted);min-height:1.6rem}
-  .ring{position:relative;width:min(30vw,46vh);aspect-ratio:1}
+  /* Ablauf: 4 Felder sichtbar */
+  .agenda{background:var(--green);color:#fff}
+  .agenda .mini{background:rgba(255,255,255,.16);color:#e5f2ea}
+  .steps{flex:1;display:grid;grid-auto-rows:calc((100% - 3*8px)/4);gap:8px;overflow:auto;min-height:0;
+    scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.35) transparent}
+  .step{display:grid;grid-template-columns:2.5rem 1fr auto;gap:10px;align-items:center;background:rgba(255,255,255,.1);
+    border-radius:12px;padding:6px 8px 6px 10px;cursor:pointer}
+  .step .ic{font-size:1.45rem;line-height:1.05;text-align:center}
+  .step .t{font-size:1.05rem;font-weight:650;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .step .bar{height:5px;border-radius:3px;background:rgba(255,255,255,.25);margin-top:5px;overflow:hidden}
+  .step .bar i{display:block;height:100%;background:var(--orange);width:0}
+  .step .m{font-size:.78rem;opacity:.85;margin-top:3px;display:flex;justify-content:space-between;gap:6px}
+  .step .act{display:flex;flex-direction:column;gap:4px}
+  .step .act button{background:rgba(255,255,255,.15);border-radius:7px;font-size:.78rem;padding:3px 6px}
+  .step.done{opacity:.55}
+  .step.now{background:var(--orange-l);color:var(--ink)}
+  .step.now .bar{background:rgba(0,0,0,.1)}
+  .step.now .act button{background:rgba(0,0,0,.08)}
+  .empty{opacity:.85;font-size:1rem;padding:10px 4px}
+
+  /* Mitte: Timer klein + Notiz */
+  .mid{display:grid;grid-template-rows:auto 1fr;gap:10px;min-height:0}
+  .timer{flex-direction:row;align-items:center;gap:14px;padding:10px 14px}
+  .ring{position:relative;width:min(13vw,22vh);aspect-ratio:1;flex:none;cursor:pointer}
   .ring svg{width:100%;height:100%;transform:rotate(-90deg)}
-  .ring circle{fill:none;stroke-width:14}
-  .ring .bgc{stroke:#e3e8f1}
-  .ring .fg{stroke:var(--ok);stroke-linecap:round;transition:stroke-dashoffset .25s linear,stroke .3s}
+  .ring circle{fill:none;stroke-width:13}
+  .ring .bgc{stroke:#ece4d6}
+  .ring .fg{stroke:var(--green);stroke-linecap:round;transition:stroke-dashoffset .25s linear,stroke .3s}
   .ring .time{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
-    font-size:min(9vw,14vh);font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-1px}
-  .ring.adjust .time{cursor:pointer}
-  .timer.finished .ring .time{animation:blink .6s steps(2) infinite;color:var(--bad)}
+    font-size:min(3.6vw,6vh);font-weight:800;font-variant-numeric:tabular-nums}
+  .timer.finished .time{animation:blink .6s steps(2) infinite;color:var(--red)}
   @keyframes blink{50%{opacity:.15}}
-  .presets{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
-  .presets button{background:var(--bg);border-radius:12px;padding:10px 14px;font-size:1.15rem;font-weight:600;min-width:64px}
-  .adj{display:flex;gap:8px;justify-content:center}
-  .adj button{background:var(--bg);border-radius:12px;padding:10px 14px;font-size:1.1rem;font-weight:600}
-  .controls{display:flex;gap:12px}
-  .controls button{border-radius:16px;padding:14px 26px;font-size:1.35rem;font-weight:700;color:#fff}
-  .b-start{background:var(--ok)} .b-pause{background:var(--warn)} .b-reset{background:#8a93a6}
+  .tside{flex:1;display:flex;flex-direction:column;gap:6px;min-width:0}
+  .tside .lbl{font-size:1rem;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tside .sub{font-size:.8rem;color:var(--muted)}
+  .tiny{display:flex;flex-wrap:wrap;gap:4px}
+  .tiny button{background:#efe7d9;border-radius:7px;padding:3px 7px;font-size:.72rem;color:#5c5446}
+  .tiny .go{background:var(--green);color:#fff;font-weight:700;padding:4px 12px;font-size:.8rem}
+  .tiny .go.pause{background:var(--orange);color:#3a2408}
+  .note{background:#fff}
+  .note h2{color:var(--muted);font-size:.95rem;font-weight:600}
+  .note textarea{flex:1;width:100%;border:0;resize:none;outline:none;background:transparent;
+    background-image:repeating-linear-gradient(transparent 0 2.1rem, #e6edf5 2.1rem calc(2.1rem + 1px));
+    font-size:1.35rem;line-height:2.1rem;color:#2b3a55;font-family:"Segoe Print","Comic Sans MS",cursive;user-select:text}
 
-  /* ---------- Post-it ---------- */
-  .postit{background:var(--postit);color:var(--postit-ink);transform:rotate(-1.2deg);
-    box-shadow:0 10px 18px rgba(0,0,0,.14);border-radius:4px 4px 18px 4px;position:relative}
-  .postit::before{content:"";position:absolute;top:-12px;left:50%;width:90px;height:26px;
-    transform:translateX(-50%) rotate(2deg);background:rgba(255,255,255,.55);border-radius:3px}
-  .postit h2{font-size:1.4rem}
-  .goals{list-style:none;padding:0;margin:0;overflow:auto;font-size:1.3rem;line-height:1.35}
-  .goals li{display:flex;gap:10px;padding:8px 0;border-bottom:1px dashed rgba(59,52,16,.25)}
-  .goals li .chk{font-size:1.4rem}
-  .goals li.ok .txt{font-weight:650}
-  .goals .intro{font-style:italic;font-size:1.05rem;border:0;padding-bottom:4px}
+  /* Lernziele */
+  .postit{background:var(--postit);color:var(--postit-ink);transform:rotate(-.8deg);border-radius:4px 4px 18px 4px}
+  .postit h2{font-size:1.35rem}
+  .postit .mini{background:rgba(255,255,255,.5)}
+  .goals{list-style:none;margin:0;padding:0;font-size:1.3rem;line-height:1.35;overflow:auto}
+  .goals li{display:flex;gap:10px;padding:9px 0;border-bottom:1px dashed rgba(59,52,16,.25);cursor:pointer}
+  .goals .intro{font-style:italic;font-size:1rem;border:0;padding-bottom:2px;cursor:default}
+  .goals li.ok .txt{font-weight:700}
 
-  /* ---------- Dialog ---------- */
-  .modal{position:fixed;inset:0;background:rgba(20,26,40,.55);display:none;align-items:center;justify-content:center;z-index:10}
+  /* Werkzeugleiste */
+  .tools{display:flex;flex-direction:column;gap:8px;background:rgba(16,40,30,.45);border-radius:var(--r);padding:8px 6px;overflow:auto}
+  .tool{background:var(--card);border-radius:12px;padding:6px 2px;display:flex;flex-direction:column;align-items:center;gap:2px}
+  .tool .e{font-size:1.6rem;line-height:1}
+  .tool small{font-size:.62rem;color:var(--muted);text-align:center;line-height:1.1}
+  .tool.on{outline:3px solid var(--orange)}
+  .ki{display:flex;flex-direction:column;align-items:center;gap:3px;background:#20302a;border-radius:12px;padding:6px 0}
+  .ki i{width:1.1rem;height:1.1rem;border-radius:50%;background:#44524b;display:block}
+  .ki i.r.on{background:var(--red);box-shadow:0 0 10px var(--red)}
+  .ki i.y.on{background:var(--yellow);box-shadow:0 0 10px var(--yellow)}
+  .ki i.g.on{background:var(--ok);box-shadow:0 0 10px var(--ok)}
+  .ki small{color:#cfe0d6;font-size:.6rem}
+
+  /* Grosse Anzeige über dem Inhalt */
+  .overlay{position:absolute;inset:0 calc(4.6rem + 10px) 0 0;display:none;align-items:center;justify-content:center;
+    background:rgba(16,40,30,.6);border-radius:var(--r);z-index:5}
+  .overlay.open{display:flex}
+  .big{background:var(--card);border-radius:28px;padding:3vh 5vw;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.35);max-width:100%;max-height:100%}
+  .big .e{font-size:min(22vh,14vw);line-height:1}
+  .big .l{font-size:3rem;font-weight:800;margin-top:1vh}
+  .big .s{font-size:1.3rem;color:var(--muted);margin-top:.5vh}
+  .big.media{padding:10px;width:100%;height:100%;display:flex;flex-direction:column;gap:6px}
+  .big.media img{flex:1;min-height:0;width:100%;object-fit:contain}
+  .big.media .cap{font-size:1rem;font-weight:650}
+
+  /* ---------- Themenbalken unten ---------- */
+  .themes{display:flex;align-items:stretch;gap:8px;background:rgba(16,40,30,.55);border-radius:var(--r);padding:6px 8px;color:#fff;min-width:0}
+  .gt{display:flex;flex-direction:column;justify-content:center;padding:0 10px 0 6px;max-width:14rem;text-align:left;color:#fff;background:none}
+  .gt b{font-size:1.1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .gt span{font-size:.75rem;opacity:.75}
+  .chev{flex:1;display:flex;gap:4px;overflow-x:auto;min-width:0;scrollbar-width:none}
+  .seg{flex:1 0 8.5rem;position:relative;padding:8px 20px 8px 24px;background:rgba(255,255,255,.12);color:#fff;text-align:left;
+    clip-path:polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 0 100%, 14px 50%);min-width:0}
+  .seg:first-child{clip-path:polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 0 100%);padding-left:14px;border-radius:10px 0 0 10px}
+  .seg .n{font-size:.68rem;opacity:.75;display:block;white-space:nowrap}
+  .seg .tt{font-size:.98rem;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+  .seg.past{background:rgba(255,255,255,.22)}
+  .seg.today .n{color:#bdf0cf;opacity:1}
+  .seg.sel{background:var(--orange);color:#3a2408}
+  .seg.sel .n{opacity:1;font-weight:700;color:#3a2408}
+  .seg.add{flex:0 0 3.2rem;font-size:1.4rem;text-align:center;padding:8px 14px 8px 18px}
+  .mats{display:flex;gap:6px;align-items:center;padding-left:6px;border-left:1px solid rgba(255,255,255,.2)}
+  .mat{background:var(--card);color:var(--ink);border-radius:10px;padding:6px 10px;font-size:.85rem;font-weight:600;max-width:11rem;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  /* ---------- Dialoge ---------- */
+  .modal{position:fixed;inset:0;background:rgba(10,25,18,.6);display:none;align-items:center;justify-content:center;z-index:10}
   .modal.open{display:flex}
   .dlg{background:#fff;border-radius:22px;padding:22px;width:min(760px,94vw);max-height:92vh;overflow:auto}
-  .dlg h3{margin:0 0 14px;font-size:1.4rem}
-  .dlg label{display:block;font-weight:650;margin:14px 0 6px}
-  .dlg input,.dlg textarea{width:100%;font:inherit;font-size:1.2rem;padding:10px 12px;border:2px solid #d5dbe6;border-radius:12px;user-select:text}
-  .dlg textarea{min-height:170px}
+  .dlg h3{margin:0 0 12px;font-size:1.35rem}
+  .dlg h4{margin:18px 0 8px;font-size:1.05rem}
+  .dlg label{display:block;font-weight:650;margin:12px 0 6px}
+  .dlg input,.dlg textarea{width:100%;font:inherit;font-size:1.1rem;padding:9px 12px;border:2px solid #d5dbe6;border-radius:12px;user-select:text}
+  .dlg textarea{min-height:160px}
+  .dlg p{margin:6px 0;line-height:1.4}
+  .grid2{display:grid;grid-template-columns:2fr 1fr;gap:10px}
+  .grid2 label{margin-top:0}
   .chips{display:flex;flex-wrap:wrap;gap:8px}
-  .chips button{background:var(--bg);border-radius:12px;padding:10px 12px;font-size:1.05rem;border:3px solid transparent}
-  .chips button.sel{border-color:var(--accent);background:#e4ecff}
-  .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px;align-items:center}
+  .chips button{background:#eef1f6;border-radius:12px;padding:8px 12px;font-size:1rem;border:3px solid transparent}
+  .chips button.sel{border-color:var(--green);background:#e3f1e8}
+  .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px;align-items:center}
   .row .spacer{flex:1}
-  .row button{border-radius:12px;padding:12px 18px;font-size:1.1rem;font-weight:650;background:var(--bg)}
-  .row .primary{background:var(--accent);color:#fff}
-  .row .danger{background:#fde8e8;color:var(--bad)}
+  .row button,.tlist button{border-radius:12px;padding:10px 15px;font-size:1rem;font-weight:650;background:#eef1f6}
+  .row .primary{background:var(--green);color:#fff}
+  .row .danger{background:#fde8e8;color:var(--red)}
+  .tlist{display:flex;flex-direction:column;gap:8px}
+  .tlist button{text-align:left;display:flex;justify-content:space-between;gap:10px}
+  .tlist button small{color:var(--muted);font-weight:500}
+  .status{color:var(--muted);font-size:.92rem;min-height:1.2em}
   .mins{display:flex;align-items:center;gap:10px}
-  .mins button{background:var(--bg);border-radius:12px;width:54px;height:50px;font-size:1.5rem;font-weight:700}
+  .mins button{background:#eef1f6;border-radius:12px;width:54px;height:46px;font-size:1.5rem;font-weight:700}
   .mins input{width:110px;text-align:center}
-
-  @media (max-width:900px){
-    html,body{overflow:auto}
-    main{grid-template-columns:1fr}
-    .ring{width:min(70vw,45vh)}
-    .ring .time{font-size:min(16vw,10vh)}
-  }
+  .toast{position:fixed;left:50%;bottom:5.2rem;transform:translateX(-50%);background:#fff;color:var(--ink);max-width:90vw;
+    padding:10px 16px;border-radius:12px;font-size:.95rem;box-shadow:0 6px 20px rgba(0,0,0,.3);z-index:20;display:none}
+  .toast.show{display:block}
 </style>
 </head>
 <body>
 <div class="app">
   <header>
-    <div class="clock" id="clock">--:--</div>
-    <div class="date" id="date"></div>
-    <div class="spacer"></div>
-    <div class="current" id="current"></div>
-    <div class="spacer"></div>
-    <button class="hbtn" id="shareBtn" title="Planung als Link weitergeben">🔗 Planung senden</button>
-    <button class="hbtn" id="fsBtn" title="Vollbild">⛶ Vollbild</button>
+    <div class="h-left"><div class="clock" id="clock">--:--</div><div class="date" id="date"></div></div>
+    <div class="h-mid"><div class="over" id="over"></div><div class="topic" id="topic"></div></div>
+    <div class="h-right">
+      <button class="hbtn" id="themaBtn" title="Thema öffnen">📚</button>
+      <button class="hbtn" id="fsBtn" title="Vollbild">⛶</button>
+      <button class="hbtn save" id="saveBtn" title="Geänderte Blöcke als Datei speichern">💾 Speichern</button>
+    </div>
   </header>
 
   <main>
     <!-- Ablauf -->
-    <section class="panel">
-      <h2>🗺️ Unterrichtsablauf <span class="spacer"></span>
-        <button class="small" id="addStep">＋ Phase</button></h2>
+    <section class="card agenda">
+      <h2>Ablauf <span class="sp"></span><button class="mini" id="addStep">＋ Phase</button><button class="mini" id="editBlock" title="Block bearbeiten">✏️</button></h2>
       <div class="steps" id="steps"></div>
-      <div class="legend" id="legend"></div>
     </section>
 
-    <!-- Countdown -->
-    <section class="panel timer" id="timerPanel">
-      <div class="tlabel" id="tlabel">Countdown</div>
-      <div class="ring adjust" id="ring">
-        <svg viewBox="0 0 200 200"><circle class="bgc" cx="100" cy="100" r="90"/>
+    <!-- Timer + Notiz -->
+    <div class="mid">
+      <section class="card timer" id="timerPanel">
+        <div class="ring" id="ring" title="Antippen: Minuten eingeben"><svg viewBox="0 0 200 200"><circle class="bgc" cx="100" cy="100" r="90"/>
           <circle class="fg" id="arc" cx="100" cy="100" r="90"/></svg>
-        <div class="time" id="time">05:00</div>
-      </div>
-      <div class="adj">
-        <button data-add="-60">−1 min</button><button data-add="-10">−10 s</button>
-        <button data-add="10">+10 s</button><button data-add="60">+1 min</button>
-      </div>
-      <div class="presets" id="presets"></div>
-      <div class="controls">
-        <button class="b-start" id="startBtn">▶ Start</button>
-        <button class="b-reset" id="resetBtn">↺ Zurück</button>
-      </div>
-    </section>
+          <div class="time" id="time">05:00</div></div>
+        <div class="tside">
+          <div class="lbl" id="tlabel">Countdown</div>
+          <div class="sub" id="tsub"></div>
+          <div class="tiny" id="tiny">
+            <button class="go" id="startBtn">▶</button><button id="resetBtn">↺</button>
+            <button data-add="-60">−1′</button><button data-add="60">+1′</button>
+          </div>
+        </div>
+      </section>
+      <section class="card note">
+        <h2>📝 Notiz <span class="sp"></span><button class="mini" id="clearNote">leeren</button></h2>
+        <textarea id="note" spellcheck="false"></textarea>
+      </section>
+    </div>
 
-    <!-- Post-it -->
-    <section class="panel postit" id="postit">
-      <h2>🎯 Lernziele <span class="spacer"></span><button class="small" id="editGoals" style="background:rgba(255,255,255,.5)">✏️</button></h2>
+    <!-- Lernziele -->
+    <section class="card postit">
+      <h2>🎯 Lernziele <span class="sp"></span><button class="mini" id="editGoals">✏️</button></h2>
       <ul class="goals" id="goals"></ul>
     </section>
+
+    <!-- Werkzeugleiste -->
+    <aside class="tools" id="tools">
+      <button class="ki" id="ki" title="KI-Ampel"><i class="r"></i><i class="y"></i><i class="g"></i><small>KI</small></button>
+    </aside>
+
+    <div class="overlay" id="overlay"><div class="big" id="big"></div></div>
   </main>
+
+  <!-- Themenbalken -->
+  <nav class="themes">
+    <button class="gt" id="gt"><b id="gtTitle">Thema</b><span id="gtInfo"></span></button>
+    <div class="chev" id="chev"></div>
+    <div class="mats" id="mats"></div>
+  </nav>
 </div>
+<div class="toast" id="toast"></div>
 
 <!-- Dialog: Phase -->
 <div class="modal" id="stepModal">
@@ -165,7 +246,7 @@
     <label>Was passiert?</label>
     <input id="fTitle" placeholder="z. B. Text lesen und markieren">
     <label>Dauer (Minuten)</label>
-    <div class="mins"><button id="mMinus">−</button><input id="fMin" type="number" min="0" max="120" inputmode="numeric"><button id="mPlus">＋</button></div>
+    <div class="mins"><button id="mMinus">−</button><input id="fMin" type="number" min="0" max="180" inputmode="numeric"><button id="mPlus">＋</button></div>
     <label>Sozialform</label>
     <div class="chips" id="fSozial"></div>
     <label>Arbeitsform</label>
@@ -175,7 +256,7 @@
       <button id="upStep">▲</button><button id="downStep">▼</button>
       <span class="spacer"></span>
       <button id="cancelStep">Abbrechen</button>
-      <button class="primary" id="saveStep">Speichern</button>
+      <button class="primary" id="saveStep">Übernehmen</button>
     </div>
   </div>
 </div>
@@ -190,72 +271,138 @@
     <textarea id="gList"></textarea>
     <div class="row"><span class="spacer"></span>
       <button id="cancelGoals">Abbrechen</button>
-      <button class="primary" id="saveGoals">Speichern</button>
+      <button class="primary" id="saveGoals">Übernehmen</button>
     </div>
   </div>
 </div>
 
-<!-- Dialog: Planung als Link -->
-<div class="modal" id="shareModal">
+<!-- Dialog: Block -->
+<div class="modal" id="blockModal">
   <div class="dlg">
-    <h3>🔗 Planung aufs Tablet bringen</h3>
-    <p style="margin:0 0 10px;font-size:1.05rem;line-height:1.4">
-      Dieser Link enthält deinen Ablauf und die Lernziele.<br>
-      Schick ihn dir selbst (z.&nbsp;B. per Gmail oder Google Keep) und öffne ihn auf dem Tablet –
-      die Planung wird dort übernommen.</p>
-    <textarea id="shareLink" readonly style="min-height:110px;font-size:.9rem;word-break:break-all"></textarea>
-    <div class="row"><span id="shareMsg" style="color:var(--ok);font-weight:650"></span><span class="spacer"></span>
-      <button id="closeShare">Schliessen</button>
-      <button class="primary" id="copyShare">📋 Link kopieren</button>
+    <h3 id="blockDlgTitle">Block bearbeiten</h3>
+    <div class="grid2">
+      <div><label>Titel des Blocks</label><input id="bTitle" placeholder="z. B. Wichtige Kunststoffe 1"></div>
+      <div><label>Datum (optional)</label><input id="bDate" type="date"></div>
     </div>
+    <p class="status" id="bFile"></p>
+    <div class="row">
+      <button class="danger" id="delBlock">🗑 Aus der Ansicht entfernen</button>
+      <span class="spacer"></span>
+      <button id="cancelBlock">Abbrechen</button>
+      <button class="primary" id="saveBlock">Übernehmen</button>
+    </div>
+  </div>
+</div>
+
+<!-- Dialog: Thema -->
+<div class="modal" id="themaModal">
+  <div class="dlg">
+    <h3>📚 Thema wählen</h3>
+    <p class="status" id="tState"></p>
+    <h4>Themen auf GitHub <button class="mini" id="refreshGh" style="margin-left:8px">🔄 aktualisieren</button></h4>
+    <div class="tlist" id="ghList"></div>
+    <h4>Vom Gerät</h4>
+    <div class="row" style="margin-top:4px">
+      <button id="openFolder">📂 Themen-Ordner öffnen</button>
+      <button id="openFile">📄 Einzelne Datei öffnen</button>
+      <button id="newThema">＋ Neues Thema</button>
+      <input type="file" id="folderInput" webkitdirectory multiple hidden>
+      <input type="file" id="fileInput" accept=".json,application/json" hidden>
+    </div>
+    <div class="row"><span class="spacer"></span><button id="closeThema">Schliessen</button></div>
   </div>
 </div>
 
 <script>
-/* ===== Kataloge ===== */
+/* ================= Kataloge ================= */
 const SOZIAL = {
-  EA:{icon:"👤",name:"Einzelarbeit"},
-  PA:{icon:"👥",name:"Partnerarbeit"},
-  GA:{icon:"👨‍👩‍👧‍👦",name:"Gruppenarbeit"},
-  PL:{icon:"🏫",name:"Plenum"}
+  EA:{icon:"👤",name:"Einzelarbeit"}, PA:{icon:"👥",name:"Partnerarbeit"},
+  GA:{icon:"👨‍👩‍👧‍👦",name:"Gruppenarbeit"}, PL:{icon:"🏫",name:"Plenum"}
 };
 const ARBEIT = {
-  lesen:{icon:"📖",name:"Lesen"},
-  schreiben:{icon:"✍️",name:"Schreiben"},
-  zuhoeren:{icon:"👂",name:"Zuhören"},
-  diskutieren:{icon:"💬",name:"Diskutieren"},
-  ueben:{icon:"🧮",name:"Üben"},
-  recherche:{icon:"🔎",name:"Recherchieren"},
-  praesentieren:{icon:"📢",name:"Präsentieren"},
-  gestalten:{icon:"🎨",name:"Gestalten"},
-  experiment:{icon:"🧪",name:"Experimentieren"},
-  bewegung:{icon:"🏃",name:"Bewegung"},
-  pause:{icon:"☕",name:"Pause"}
+  lesen:{icon:"📖",name:"Lesen"}, schreiben:{icon:"✍️",name:"Schreiben"}, zuhoeren:{icon:"👂",name:"Zuhören"},
+  diskutieren:{icon:"💬",name:"Diskutieren"}, ueben:{icon:"🧮",name:"Üben"}, recherche:{icon:"🔎",name:"Recherchieren"},
+  praesentieren:{icon:"📢",name:"Präsentieren"}, gestalten:{icon:"🎨",name:"Gestalten"},
+  experiment:{icon:"🧪",name:"Experimentieren"}, bewegung:{icon:"🏃",name:"Bewegung"}, pause:{icon:"☕",name:"Pause"}
 };
+const TOOLS = [
+  {e:"🤫", k:"Still",     l:"Stillarbeit",   s:"Wir arbeiten leise für uns."},
+  {e:"🗣️", k:"Flüstern",  l:"Flüstern",      s:"Nur leise mit dem Nachbarn."},
+  {e:"👥", k:"Partner",   l:"Partnerarbeit", s:"Zu zweit arbeiten."},
+  {e:"🙋", k:"Melden",    l:"Melden",        s:"Bitte die Hand heben."},
+  {e:"👀", k:"Achtung",   l:"Alle zu mir",   s:"Stifte weg, Blick nach vorne."},
+  {e:"🧹", k:"Aufräumen", l:"Aufräumen",     s:"Platz aufräumen, Material versorgen."}
+];
+const KI = [
+  {c:"r", e:"🔴", l:"KI nicht erlaubt",  s:"Heute arbeiten wir ohne KI-Werkzeuge."},
+  {c:"y", e:"🟡", l:"KI nach Absprache", s:"Nur für bestimmte Aufgaben – frag zuerst."},
+  {c:"g", e:"🟢", l:"KI erlaubt",        s:"KI darf genutzt werden – Quellen angeben."}
+];
+const MEDIA = /\.(png|jpe?g|gif|webp|svg|pdf)$/i;
 
-/* ===== Speicher ===== */
-const KEY = "klassenbildschirm-v1";
-const DEFAULT = {
-  steps:[
-    {title:"Begrüssung & Einstieg", min:5, sozial:"PL", arbeit:"zuhoeren"},
-    {title:"Text lesen und markieren", min:10, sozial:"EA", arbeit:"lesen"},
-    {title:"Ergebnisse austauschen", min:8, sozial:"PA", arbeit:"diskutieren"},
-    {title:"Plakat erstellen", min:15, sozial:"GA", arbeit:"gestalten"},
-    {title:"Präsentation & Abschluss", min:7, sozial:"PL", arbeit:"praesentieren"}
-  ],
-  active:0,
-  goalsIntro:"Am Ende der Stunde kann ich …",
-  goals:["… die wichtigsten Aussagen eines Textes herausschreiben.","… meine Meinung mit einem Argument begründen.","… Ergebnisse in der Gruppe verständlich präsentieren."],
-  goalsDone:[],
-  lastTimer:300
-};
-let S;
-try{ S = Object.assign({}, DEFAULT, JSON.parse(localStorage.getItem(KEY)||"{}")); }catch(e){ S = {...DEFAULT}; }
-const save = () => { try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} };
+/* ================= Hilfen ================= */
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const INTRO = "Am Ende der Stunde kann ich …";
+const todayISO = () => { const d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); };
+const fmtDate = iso => iso ? new Date(iso+"T00:00").toLocaleDateString("de-CH",{weekday:"short",day:"numeric",month:"numeric"}) : "";
+const slug = s => String(s).toLowerCase().replace(/ä/g,"ae").replace(/ö/g,"oe").replace(/ü/g,"ue").replace(/ß/g,"ss")
+  .replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"") || "block";
+const pretty = name => { const s = String(name).replace(/\.[a-z0-9]+$/i,"").replace(/^\d+[-_ ]*/,"").replace(/[-_]+/g," ").trim();
+  return s ? s[0].toUpperCase()+s.slice(1) : String(name); };
+const pad = n => String(n).padStart(2,"0");
+function toast(msg, ms=6000){ const t=$("toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(toast.h); toast.h=setTimeout(()=>t.classList.remove("show"), ms); }
 
-/* ===== Uhr ===== */
+/* Ein Block = eine Unterrichtseinheit = eine Datei */
+function normBlock(l){
+  if(!l || typeof l!=="object") throw new Error("leer");
+  return {
+    titel:String(l.titel||""), datum:String(l.datum||""),
+    lernzieleIntro: l.lernzieleIntro===undefined ? INTRO : String(l.lernzieleIntro),
+    lernziele:(l.lernziele||[]).map(String),
+    phasen:(l.phasen||l.steps||[]).map(p=>({titel:String(p.titel||p.title||"Phase"), min:Math.max(0,+p.min||0),
+      sozial:SOZIAL[p.sozial]?p.sozial:"PL", arbeit:ARBEIT[p.arbeit]?p.arbeit:"zuhoeren"}))
+  };
+}
+/* altes Themen-Format (eine Datei mit vielen Lektionen) → Liste von Blöcken */
+const blocksFromOldThema = d => d.lektionen.map((l,i) => ({file:pad(i+1)+"-"+slug(l.titel||"block")+".json", data:normBlock(l), dirty:false}));
+
+/* ================= Speicher (Name bleibt gleich!) ================= */
+const KEY = "klassenbildschirm-v1";
+let S = {};
+try{ S = JSON.parse(localStorage.getItem(KEY)||"{}"); }catch(e){}
+function freshState(){ return {v:2, thema:null, blocks:[], materials:[], cur:0, active:0, done:{}, notes:{}, ki:0, lastTimer:300, cache:{}}; }
+if(S.v !== 2){
+  const old = S, n = freshState(); n.lastTimer = old.lastTimer || 300;
+  if(old.thema && Array.isArray(old.thema.lektionen)){        // Version 2 (Lektionen in einer Datei)
+    n.thema = {name:slug(old.thema.titel), titel:old.thema.titel, quelle:"lokal"};
+    n.blocks = blocksFromOldThema(old.thema); n.cur = old.lek||0;
+  } else if(Array.isArray(old.steps)){                         // Version 1
+    n.thema = {name:"meine-planung", titel:"Meine Planung", quelle:"lokal"};
+    n.blocks = [{file:"01-meine-planung.json", data:normBlock({titel:"Meine Planung", lernzieleIntro:old.goalsIntro, lernziele:old.goals, phasen:old.steps}), dirty:false}];
+  }
+  S = n;
+}
+if(!S.thema){
+  S.thema = {name:"beispiel", titel:"Beispielthema", quelle:"beispiel"};
+  S.blocks = [
+    {file:"01-einstieg.json", dirty:false, data:normBlock({titel:"Einstieg", lernziele:["… die wichtigsten Begriffe erklären."],
+      phasen:[{titel:"Begrüssung & Ablauf",min:5,sozial:"PL",arbeit:"zuhoeren"},{titel:"Text lesen",min:15,sozial:"EA",arbeit:"lesen"},
+              {titel:"Austausch",min:10,sozial:"PA",arbeit:"diskutieren"},{titel:"Abschluss",min:5,sozial:"PL",arbeit:"diskutieren"}]})},
+    {file:"02-vertiefung.json", dirty:false, data:normBlock({titel:"Vertiefung"})}
+  ];
+}
+S.materials = (S.materials||[]).filter(m => !String(m.url).startsWith("blob:")); // Bilder aus lokalem Ordner gelten nur bis zum Neuladen
+const save = () => { try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} };
+const blk = () => S.blocks[S.cur];
+const bTitle = b => b.data.titel || pretty(b.file);
+function ensureCur(){
+  if(!S.blocks.length) S.blocks.push({file:"01-neuer-block.json", data:normBlock({titel:"Neuer Block"}), dirty:true});
+  S.cur = Math.min(Math.max(0, S.cur|0), S.blocks.length-1);
+}
+function markDirty(){ blk().dirty = true; save(); renderSave(); }
+
+/* ================= Uhr ================= */
 function tickClock(){
   const d = new Date();
   $("clock").textContent = d.toLocaleTimeString("de-CH",{hour:"2-digit",minute:"2-digit"});
@@ -263,35 +410,84 @@ function tickClock(){
 }
 tickClock(); setInterval(tickClock, 1000);
 
-/* ===== Ablauf ===== */
-function renderSteps(){
-  const box = $("steps"); box.innerHTML = "";
-  S.steps.forEach((st,i) => {
-    const so = SOZIAL[st.sozial]||{icon:"",name:""}, ar = ARBEIT[st.arbeit]||{icon:"",name:""};
-    const el = document.createElement("div");
-    el.className = "step" + (i===S.active?" active":"") + (i<S.active?" done":"");
-    el.innerHTML = `<div class="ic">${so.icon}<br>${ar.icon}</div>
-      <div><div class="t">${esc(st.title)}</div><div class="m">${so.name} · ${ar.name} · ${st.min} min</div></div>
-      <div><button class="go">⏱ ${st.min}′</button><button class="edit">✏️</button></div>`;
-    el.addEventListener("click", e => {
-      if(e.target.closest(".edit")) return openStep(i);
-      S.active = i; save(); renderSteps();
-      if(e.target.closest(".go")){ setTimer(st.min*60, st.title); startTimer(); }
-    });
-    box.appendChild(el);
-  });
-  const cur = S.steps[S.active];
-  $("current").innerHTML = cur ? `${SOZIAL[cur.sozial]?.icon||""} ${ARBEIT[cur.arbeit]?.icon||""} ${esc(cur.title)}` : "";
-  const total = S.steps.reduce((a,s)=>a+(+s.min||0),0);
-  $("legend").textContent = `Gesamt: ${total} min · Antippen = aktuelle Phase · ⏱ = Timer starten`;
+/* ================= Zeichnen ================= */
+function renderAll(){ ensureCur(); renderHeader(); renderSteps(); renderGoals(); renderNote(); renderBar(); renderSave(); renderKI(); }
+function renderHeader(){
+  $("over").textContent = `${S.thema.titel} · Block ${S.cur+1} von ${S.blocks.length}`;
+  $("topic").textContent = bTitle(blk());
+}
+function renderSave(){
+  const n = S.blocks.filter(b=>b.dirty).length;
+  $("saveBtn").classList.toggle("dirty", n>0);
+  $("saveBtn").textContent = n>1 ? `💾 Speichern (${n})` : "💾 Speichern";
 }
 
-let editIdx = -1, fSoz = "EA", fArb = "lesen";
+/* ---- Themenbalken ---- */
+function renderBar(){
+  const today = todayISO();
+  $("gtTitle").textContent = S.thema.titel;
+  $("gtInfo").textContent = S.blocks.length + " Blöcke" + (S.thema.quelle==="github" ? " · GitHub" : S.thema.quelle==="ordner" ? " · Ordner" : "");
+  const c = $("chev"); c.innerHTML = "";
+  S.blocks.forEach((b,i) => {
+    const d = b.data.datum, s = document.createElement("button");
+    s.className = "seg" + (d && d<today ? " past":"") + (d===today ? " today":"") + (i===S.cur ? " sel":"");
+    s.innerHTML = `<span class="n">Block ${i+1}${d ? " · "+esc(fmtDate(d)) : ""}${d===today?" · heute":""}${d && d<today?" ✓":""}${b.dirty?" ●":""}</span><span class="tt">${esc(bTitle(b))}</span>`;
+    s.onclick = () => { if(S.cur!==i){ S.cur=i; S.active=0; save(); renderAll(); } };
+    c.appendChild(s);
+  });
+  const add = document.createElement("button"); add.className = "seg add"; add.textContent = "＋"; add.title = "Neuen Block anlegen";
+  add.onclick = addBlock; c.appendChild(add);
+  const sel = c.querySelector(".sel"); if(sel) sel.scrollIntoView({block:"nearest", inline:"center"});
+  const m = $("mats"); m.innerHTML = ""; m.style.display = S.materials.length ? "" : "none";
+  S.materials.forEach(mt => {
+    const b = document.createElement("button"); b.className = "mat";
+    b.textContent = (/\.pdf$/i.test(mt.name) ? "📄 " : "🖼️ ") + pretty(mt.name); b.title = mt.name;
+    b.onclick = () => showMaterial(mt); m.appendChild(b);
+  });
+}
+function addBlock(){
+  const t = prompt("Titel des neuen Blocks:", ""); if(t===null) return;
+  const titel = t.trim() || "Neuer Block";
+  let n = S.blocks.length+1, file = pad(n)+"-"+slug(titel)+".json";
+  while(S.blocks.some(b=>b.file===file)) file = pad(++n)+"-"+slug(titel)+".json";
+  S.blocks.push({file, data:normBlock({titel}), dirty:true});
+  S.cur = S.blocks.length-1; S.active = 0; save(); renderAll();
+}
+
+/* ---- Ablauf ---- */
+let timerFor = null; // {file, idx}
+function renderSteps(){
+  const P = blk().data.phasen, box = $("steps"); box.innerHTML = "";
+  if(!P.length) box.innerHTML = '<div class="empty">Noch keine Phasen – mit „＋ Phase“ hinzufügen.</div>';
+  P.forEach((st,i) => {
+    const so = SOZIAL[st.sozial], ar = ARBEIT[st.arbeit], el = document.createElement("div");
+    el.className = "step" + (i===S.active?" now":"") + (i<S.active?" done":"");
+    el.innerHTML = `<div class="ic">${so.icon}<br>${ar.icon}</div>
+      <div style="min-width:0"><div class="t">${esc(st.titel)}</div>
+        <div class="bar"><i style="width:${i<S.active?100:0}%"></i></div>
+        <div class="m"><span>${so.name} · ${ar.name}</span><span>${st.min}′${i<S.active?" ✓":""}</span></div></div>
+      <div class="act"><button class="go" title="Timer starten">⏱</button><button class="edit" title="Bearbeiten">✏️</button></div>`;
+    el.onclick = e => {
+      if(e.target.closest(".edit")) return openStep(i);
+      S.active = i; save(); renderSteps();
+      if(e.target.closest(".go")){ setTimer(st.min*60, st.titel); timerFor = {file:blk().file, idx:i}; startTimer(); }
+    };
+    box.appendChild(el);
+  });
+  drawStepBar();
+  const nowEl = box.querySelector(".now"); if(nowEl) nowEl.scrollIntoView({block:"nearest"});
+}
+function drawStepBar(){
+  if(!timerFor || timerFor.file!==blk().file) return;
+  const el = $("steps").children[timerFor.idx]; if(!el) return;
+  const i = el.querySelector(".bar i"); if(i) i.style.width = (total>0 ? (1-left/total)*100 : 0) + "%";
+}
+
+let editIdx=-1, fSoz="EA", fArb="lesen";
 function chips(boxId, cat, getSel, setSel){
   const box = $(boxId); box.innerHTML = "";
   Object.entries(cat).forEach(([k,v]) => {
-    const b = document.createElement("button");
-    b.textContent = `${v.icon} ${v.name}`;
+    const b = document.createElement("button"); b.textContent = `${v.icon} ${v.name}`;
     if(k===getSel()) b.className = "sel";
     b.onclick = () => { setSel(k); chips(boxId,cat,getSel,setSel); };
     box.appendChild(b);
@@ -299,166 +495,315 @@ function chips(boxId, cat, getSel, setSel){
 }
 function openStep(i){
   editIdx = i;
-  const st = i>=0 ? S.steps[i] : {title:"", min:10, sozial:"EA", arbeit:"lesen"};
+  const st = i>=0 ? blk().data.phasen[i] : {titel:"", min:10, sozial:"EA", arbeit:"lesen"};
   $("stepDlgTitle").textContent = i>=0 ? "Phase bearbeiten" : "Neue Phase";
-  $("fTitle").value = st.title; $("fMin").value = st.min;
-  fSoz = st.sozial; fArb = st.arbeit;
-  chips("fSozial", SOZIAL, ()=>fSoz, k=>fSoz=k);
-  chips("fArbeit", ARBEIT, ()=>fArb, k=>fArb=k);
+  $("fTitle").value = st.titel; $("fMin").value = st.min; fSoz = st.sozial; fArb = st.arbeit;
+  chips("fSozial", SOZIAL, ()=>fSoz, k=>fSoz=k); chips("fArbeit", ARBEIT, ()=>fArb, k=>fArb=k);
   ["delStep","upStep","downStep"].forEach(id => $(id).style.display = i>=0 ? "" : "none");
   $("stepModal").classList.add("open");
 }
 const closeStep = () => $("stepModal").classList.remove("open");
 $("addStep").onclick = () => openStep(-1);
 $("cancelStep").onclick = closeStep;
-$("mMinus").onclick = () => $("fMin").value = Math.max(0, (+$("fMin").value||0) - 1);
-$("mPlus").onclick  = () => $("fMin").value = Math.min(120, (+$("fMin").value||0) + 1);
+$("mMinus").onclick = () => $("fMin").value = Math.max(0,(+$("fMin").value||0)-1);
+$("mPlus").onclick  = () => $("fMin").value = Math.min(180,(+$("fMin").value||0)+1);
 $("saveStep").onclick = () => {
-  const st = {title:$("fTitle").value.trim()||"Phase", min:Math.max(0,+$("fMin").value||0), sozial:fSoz, arbeit:fArb};
-  if(editIdx>=0) S.steps[editIdx] = st; else S.steps.push(st);
-  save(); renderSteps(); closeStep();
+  const P = blk().data.phasen, st = {titel:$("fTitle").value.trim()||"Phase", min:Math.max(0,+$("fMin").value||0), sozial:fSoz, arbeit:fArb};
+  if(editIdx>=0) P[editIdx] = st; else P.push(st);
+  markDirty(); renderSteps(); renderBar(); closeStep();
 };
 $("delStep").onclick = () => {
   if(!confirm("Diese Phase löschen?")) return;
-  S.steps.splice(editIdx,1); S.active = Math.min(S.active, Math.max(0,S.steps.length-1));
-  save(); renderSteps(); closeStep();
+  const P = blk().data.phasen; P.splice(editIdx,1); S.active = Math.min(S.active, Math.max(0,P.length-1));
+  markDirty(); renderSteps(); renderBar(); closeStep();
 };
-function move(d){
-  const j = editIdx + d; if(j<0 || j>=S.steps.length) return;
-  [S.steps[editIdx], S.steps[j]] = [S.steps[j], S.steps[editIdx]];
+function moveStep(d){
+  const P = blk().data.phasen, j = editIdx+d; if(j<0||j>=P.length) return;
+  [P[editIdx],P[j]] = [P[j],P[editIdx]];
   if(S.active===editIdx) S.active=j; else if(S.active===j) S.active=editIdx;
-  editIdx = j; save(); renderSteps();
+  editIdx = j; markDirty(); renderSteps();
 }
-$("upStep").onclick = () => move(-1);
-$("downStep").onclick = () => move(1);
+$("upStep").onclick = () => moveStep(-1);
+$("downStep").onclick = () => moveStep(1);
 
-/* ===== Countdown ===== */
-const R = 90, C = 2*Math.PI*R;
-$("arc").style.strokeDasharray = C;
+/* ---- Block bearbeiten ---- */
+$("editBlock").onclick = () => {
+  const b = blk();
+  $("blockDlgTitle").textContent = `Block ${S.cur+1} bearbeiten`;
+  $("bTitle").value = b.data.titel; $("bDate").value = b.data.datum;
+  $("bFile").textContent = "Datei: " + b.file + (S.thema.quelle==="github" ? "  (bei GitHub im Ordner themen/"+S.thema.name+"/)" : "");
+  $("blockModal").classList.add("open");
+};
+$("cancelBlock").onclick = () => $("blockModal").classList.remove("open");
+$("saveBlock").onclick = () => {
+  const b = blk(); b.data.titel = $("bTitle").value.trim(); b.data.datum = $("bDate").value || "";
+  markDirty(); renderAll(); $("blockModal").classList.remove("open");
+};
+$("delBlock").onclick = () => {
+  if(S.blocks.length<=1) return alert("Ein Thema braucht mindestens einen Block.");
+  if(!confirm(`Block „${bTitle(blk())}“ aus der Ansicht entfernen?\n\nWenn die Datei bei GitHub liegt, dort ebenfalls löschen – sonst erscheint sie beim nächsten Aktualisieren wieder.`)) return;
+  S.blocks.splice(S.cur,1); S.cur = Math.max(0,S.cur-1); S.active = 0;
+  save(); renderAll(); $("blockModal").classList.remove("open");
+};
+
+/* ---- Lernziele ---- */
+function renderGoals(){
+  const b = blk(), L = b.data, ul = $("goals"), done = S.done[b.file] || [];
+  ul.innerHTML = "";
+  if(L.lernzieleIntro){ const li = document.createElement("li"); li.className = "intro"; li.textContent = L.lernzieleIntro; ul.appendChild(li); }
+  L.lernziele.forEach((g,i) => {
+    const li = document.createElement("li"), ok = done.includes(i);
+    li.className = ok ? "ok" : "";
+    li.innerHTML = `<span>${ok?"✅":"⬜"}</span><span class="txt">${esc(g)}</span>`;
+    li.onclick = () => { S.done[b.file] = ok ? done.filter(x=>x!==i) : [...done,i]; save(); renderGoals(); };
+    ul.appendChild(li);
+  });
+}
+$("editGoals").onclick = () => { const L = blk().data; $("gIntro").value = L.lernzieleIntro; $("gList").value = L.lernziele.join("\n"); $("goalModal").classList.add("open"); };
+$("cancelGoals").onclick = () => $("goalModal").classList.remove("open");
+$("saveGoals").onclick = () => {
+  const L = blk().data;
+  L.lernzieleIntro = $("gIntro").value.trim();
+  L.lernziele = $("gList").value.split("\n").map(s=>s.trim()).filter(Boolean);
+  S.done[blk().file] = []; markDirty(); renderGoals(); $("goalModal").classList.remove("open");
+};
+
+/* ---- Notiz (nur auf diesem Gerät, pro Block) ---- */
+function renderNote(){ $("note").value = S.notes[blk().file] || ""; }
+$("note").oninput = e => { S.notes[blk().file] = e.target.value; save(); };
+$("clearNote").onclick = () => { $("note").value = ""; S.notes[blk().file] = ""; save(); };
+
+/* ================= Countdown ================= */
+const C = 2*Math.PI*90; $("arc").style.strokeDasharray = C;
 let total = S.lastTimer, left = S.lastTimer, endAt = 0, running = false, raf = 0;
-
-const fmt = s => { s = Math.max(0, Math.ceil(s)); const m = Math.floor(s/60), r = s%60;
-  return (m>=60 ? Math.floor(m/60)+":"+String(m%60).padStart(2,"0") : String(m).padStart(2,"0")) + ":" + String(r).padStart(2,"0"); };
-
+const fmt = s => { s = Math.max(0,Math.ceil(s)); const m = Math.floor(s/60), r = s%60;
+  return (m>=60 ? Math.floor(m/60)+":"+pad(m%60) : pad(m)) + ":" + pad(r); };
 function drawTimer(){
   $("time").textContent = fmt(left);
   const frac = total>0 ? left/total : 0;
   $("arc").style.strokeDashoffset = C*(1-frac);
-  $("arc").style.stroke = frac>0.5 ? "var(--ok)" : frac>0.2 ? "var(--warn)" : "var(--bad)";
-  $("startBtn").textContent = running ? "⏸ Pause" : (left<total && left>0 ? "▶ Weiter" : "▶ Start");
-  $("startBtn").className = running ? "b-pause" : "b-start";
+  $("arc").style.stroke = frac>0.5 ? "var(--green)" : frac>0.2 ? "var(--orange)" : "var(--red)";
+  $("tsub").textContent = left<=0 && total>0 ? "Zeit ist um!" : `noch ${Math.ceil(left/60)} von ${Math.round(total/60)} Minuten`;
+  $("startBtn").textContent = running ? "⏸" : "▶"; $("startBtn").classList.toggle("pause", running);
+  drawStepBar();
 }
 function setTimer(sec, label){
-  stopLoop(); $("timerPanel").classList.remove("finished");
-  total = left = Math.max(0, Math.min(sec, 5*3600));
-  S.lastTimer = total; save();
-  $("tlabel").textContent = label || "Countdown";
-  drawTimer();
+  stopLoop(); $("timerPanel").classList.remove("finished"); timerFor = null;
+  total = left = Math.max(0, Math.min(sec, 5*3600)); S.lastTimer = total; save();
+  $("tlabel").textContent = label || "Countdown"; drawTimer();
 }
 function loop(){
-  left = (endAt - Date.now())/1000;
-  if(left<=0){ left = 0; running = false; drawTimer(); finished(); return; }
+  left = (endAt-Date.now())/1000;
+  if(left<=0){ left=0; running=false; drawTimer(); finished(); return; }
   drawTimer(); raf = requestAnimationFrame(loop);
 }
 function startTimer(){
-  if(left<=0) left = total;
-  if(left<=0) return;
+  if(left<=0) left = total; if(left<=0) return;
   $("timerPanel").classList.remove("finished");
-  running = true; endAt = Date.now() + left*1000; unlockAudio(); keepAwake(); loop();
+  running = true; endAt = Date.now()+left*1000; unlockAudio(); keepAwake(); loop();
 }
 function stopLoop(){ running = false; cancelAnimationFrame(raf); }
 $("startBtn").onclick = () => { if(running){ stopLoop(); drawTimer(); } else startTimer(); };
-$("resetBtn").onclick = () => setTimer(total, $("tlabel").textContent);
+$("resetBtn").onclick = () => { const tf = timerFor; setTimer(total, $("tlabel").textContent); timerFor = tf; drawTimer(); };
+[1,3,5,10,15,20,30,45].forEach(m => {
+  const b = document.createElement("button"); b.textContent = m+"′";
+  b.onclick = () => setTimer(m*60, "Countdown"); $("tiny").appendChild(b);
+});
 document.querySelectorAll("[data-add]").forEach(b => b.onclick = () => {
   const add = +b.dataset.add;
-  if(running){ endAt += add*1000; total = Math.max(total + add, 1); left = (endAt-Date.now())/1000;
-    if(left<=0){ left=0; } drawTimer(); }
-  else { const v = Math.max(0, left + add); setTimer(v, $("tlabel").textContent); }
+  if(running){ endAt += add*1000; total = Math.max(total+add,1); left = Math.max(0,(endAt-Date.now())/1000); drawTimer(); }
+  else { const tf = timerFor; setTimer(Math.max(0,left+add), $("tlabel").textContent); timerFor = tf; }
 });
-[1,3,5,10,15,20,30,45].forEach(m => {
-  const b = document.createElement("button"); b.textContent = m + "′";
-  b.onclick = () => setTimer(m*60, "Countdown"); $("presets").appendChild(b);
-});
-/* Antippen der Zeit = Minuten direkt eingeben */
-$("time").onclick = () => {
+$("ring").onclick = () => {
   if(running) return;
-  const v = prompt("Wie viele Minuten? (z. B. 7 oder 2.5)", Math.round(total/60*10)/10);
-  if(v===null) return; const n = parseFloat(String(v).replace(",","."));
-  if(!isNaN(n)) setTimer(Math.round(n*60), "Countdown");
+  const v = prompt("Wie viele Minuten? (z. B. 7 oder 2.5)", Math.round(total/60*10)/10); if(v===null) return;
+  const n = parseFloat(String(v).replace(",",".")); if(!isNaN(n)) setTimer(Math.round(n*60), "Countdown");
 };
-
-/* Ton am Ende */
 let actx;
 function unlockAudio(){ try{ actx = actx || new (window.AudioContext||window.webkitAudioContext)(); actx.resume(); }catch(e){} }
-function beep(t, f){ const o = actx.createOscillator(), g = actx.createGain();
-  o.frequency.value = f; o.type = "sine"; o.connect(g); g.connect(actx.destination);
-  g.gain.setValueAtTime(0.0001, actx.currentTime+t); g.gain.exponentialRampToValueAtTime(0.4, actx.currentTime+t+0.02);
-  g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime+t+0.45); o.start(actx.currentTime+t); o.stop(actx.currentTime+t+0.5); }
-function finished(){
-  $("timerPanel").classList.add("finished");
-  if(actx){ [0,0.55,1.1].forEach((t,i)=>beep(t, [660,660,880][i])); }
+function beep(t,f){ const o=actx.createOscillator(), g=actx.createGain(); o.frequency.value=f; o.connect(g); g.connect(actx.destination);
+  g.gain.setValueAtTime(0.0001,actx.currentTime+t); g.gain.exponentialRampToValueAtTime(0.4,actx.currentTime+t+0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001,actx.currentTime+t+0.45); o.start(actx.currentTime+t); o.stop(actx.currentTime+t+0.5); }
+function finished(){ $("timerPanel").classList.add("finished"); if(actx) [0,.55,1.1].forEach((t,i)=>beep(t,[660,660,880][i])); }
+
+/* ================= Werkzeuge & grosse Anzeige ================= */
+const ov = $("overlay"), big = $("big");
+function showBig(html, media){ big.className = "big" + (media ? " media" : ""); big.innerHTML = html; ov.classList.add("open"); }
+ov.onclick = () => { ov.classList.remove("open"); document.querySelectorAll(".tool.on").forEach(t=>t.classList.remove("on")); };
+TOOLS.forEach(t => {
+  const b = document.createElement("button"); b.className = "tool"; b.title = t.l;
+  b.innerHTML = `<span class="e">${t.e}</span><small>${t.k}</small>`;
+  b.onclick = () => { document.querySelectorAll(".tool.on").forEach(x=>x.classList.remove("on")); b.classList.add("on");
+    showBig(`<div class="e">${t.e}</div><div class="l">${t.l}</div><div class="s">${t.s}</div>`); };
+  $("tools").appendChild(b);
+});
+function renderKI(){ document.querySelectorAll("#ki i").forEach(i => i.classList.toggle("on", i.classList.contains(KI[S.ki].c))); }
+$("ki").onclick = () => { S.ki = (S.ki+1)%3; save(); renderKI(); const k = KI[S.ki];
+  showBig(`<div class="e">${k.e}</div><div class="l">${k.l}</div><div class="s">${k.s}</div>`); };
+function showMaterial(m){
+  if(/\.pdf$/i.test(m.name)){ window.open(m.url, "_blank"); return; }
+  showBig(`<img src="${esc(m.url)}" alt=""><div class="cap">${esc(pretty(m.name))} · antippen zum Schliessen</div>`, true);
 }
 
-/* ===== Lernziele ===== */
-function renderGoals(){
-  const ul = $("goals"); ul.innerHTML = "";
-  if(S.goalsIntro){ const li = document.createElement("li"); li.className="intro"; li.textContent = S.goalsIntro; ul.appendChild(li); }
-  S.goals.forEach((g,i) => {
-    const li = document.createElement("li"); const ok = S.goalsDone.includes(i);
-    li.className = ok ? "ok" : "";
-    li.innerHTML = `<span class="chk">${ok?"✅":"⬜"}</span><span class="txt">${esc(g)}</span>`;
-    li.onclick = () => { S.goalsDone = ok ? S.goalsDone.filter(x=>x!==i) : [...S.goalsDone, i]; save(); renderGoals(); };
-    ul.appendChild(li);
-  });
+/* ================= Speichern ================= */
+function download(name, obj){
+  const blob = new Blob([JSON.stringify(obj,null,2)], {type:"application/json"});
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href), 3000);
 }
-$("editGoals").onclick = () => { $("gIntro").value = S.goalsIntro; $("gList").value = S.goals.join("\n"); $("goalModal").classList.add("open"); };
-$("cancelGoals").onclick = () => $("goalModal").classList.remove("open");
-$("saveGoals").onclick = () => {
-  S.goalsIntro = $("gIntro").value.trim();
-  S.goals = $("gList").value.split("\n").map(s=>s.trim()).filter(Boolean);
-  S.goalsDone = []; save(); renderGoals(); $("goalModal").classList.remove("open");
+$("saveBtn").onclick = () => {
+  let list = S.blocks.filter(b=>b.dirty); if(!list.length) list = [blk()];
+  list.forEach((b,i) => setTimeout(() => download(b.file, {format:"klassenbildschirm-block", version:1, ...b.data}), i*400));
+  list.forEach(b => b.dirty = false); save(); renderSave(); renderBar();
+  toast(`Gespeichert: ${list.map(b=>b.file).join(", ")} → bei GitHub in den Ordner „themen/${S.thema.name}“ hochladen.`, 9000);
 };
 
-/* ===== Vollbild & Bildschirm wach halten ===== */
-$("fsBtn").onclick = () => {
-  if(document.fullscreenElement) document.exitFullscreen();
-  else document.documentElement.requestFullscreen?.();
+/* ================= Themen laden ================= */
+function ghRepo(){
+  if(!location.hostname.endsWith(".github.io")) return null;
+  return {owner:location.hostname.split(".")[0], repo:location.pathname.split("/")[1]};
+}
+/* Ordnerinhalt über die GitHub-Schnittstelle, 10 Minuten zwischengespeichert (Schul-WLAN teilt sich ein Abfrage-Limit) */
+async function ghList(path, force){
+  const gh = ghRepo(); if(!gh) throw new Error("kein GitHub");
+  S.cache = S.cache || {};
+  const c = S.cache[path];
+  if(c && !force && Date.now()-c.t < 10*60*1000) return c.items;
+  try{
+    const r = await fetch(`https://api.github.com/repos/${gh.owner}/${gh.repo}/contents/${path.split("/").map(encodeURIComponent).join("/")}`);
+    if(r.status===404) return [];
+    if(!r.ok) throw new Error(r.status);
+    const items = (await r.json()).map(f => ({name:f.name, type:f.type}));
+    S.cache[path] = {t:Date.now(), items}; save(); return items;
+  }catch(e){ if(c) return c.items; throw e; }
+}
+function applyThema(thema, blocks, materials, keepDirty){
+  const prevFile = S.thema && S.thema.name===thema.name ? (blk()||{}).file : null;
+  if(keepDirty && S.thema && S.thema.name===thema.name){
+    S.blocks.filter(b=>b.dirty).forEach(d => { const i = blocks.findIndex(b=>b.file===d.file); if(i>=0) blocks[i] = d; else blocks.push(d); });
+    blocks.sort((a,b)=>a.file.localeCompare(b.file, "de", {numeric:true}));
+  }
+  S.thema = thema; S.blocks = blocks; S.materials = materials;
+  let i = prevFile ? blocks.findIndex(b=>b.file===prevFile) : -1;
+  const t = blocks.findIndex(b=>b.data.datum===todayISO());
+  if(!prevFile && t>=0) i = t;
+  if(prevFile===null){ S.active = 0; }
+  S.cur = i>=0 ? i : 0; save(); renderAll();
+}
+async function loadGithubThema(name, opts={}){
+  const base = "themen/"+name;
+  const items = await ghList(base, opts.force);
+  const files = items.filter(f=>f.type==="file").map(f=>f.name).sort((a,b)=>a.localeCompare(b,"de",{numeric:true}));
+  const blocks = [];
+  for(const f of files.filter(f=>/\.json$/i.test(f))){
+    try{
+      const r = await fetch(base.split("/").map(encodeURIComponent).join("/")+"/"+encodeURIComponent(f), {cache:"no-store"});
+      if(!r.ok) continue; const d = await r.json();
+      if(Array.isArray(d.lektionen)) blocksFromOldThema(d).forEach(b=>blocks.push(b));
+      else blocks.push({file:f, data:normBlock(d), dirty:false});
+    }catch(e){}
+  }
+  if(!blocks.length && !opts.silent) throw new Error("Im Ordner „"+name+"“ wurden keine Block-Dateien (.json) gefunden.");
+  if(!blocks.length) return;
+  const materials = files.filter(f=>MEDIA.test(f)).map(f => ({name:f, url:base.split("/").map(encodeURIComponent).join("/")+"/"+encodeURIComponent(f)}));
+  applyThema({name, titel:pretty(name), quelle:"github"}, blocks, materials, true);
+}
+
+/* ---- Themen-Dialog ---- */
+const hasDirty = () => S.blocks.some(b=>b.dirty);
+const okToReplace = () => !hasDirty() || confirm("Es gibt Änderungen, die noch nicht gespeichert sind (●).\nTrotzdem ein anderes Thema öffnen?");
+async function openThema(force){
+  $("tState").textContent = `Aktuell: ${S.thema.titel} (${S.blocks.length} Blöcke)` + (hasDirty() ? " · ● ungespeicherte Änderungen" : "");
+  $("themaModal").classList.add("open");
+  const box = $("ghList");
+  if(!ghRepo()){ box.innerHTML = '<p class="status">Nur verfügbar, wenn die Seite über GitHub Pages geöffnet ist.</p>'; return; }
+  box.innerHTML = '<p class="status">Wird geladen …</p>';
+  try{
+    const dirs = (await ghList("themen", force)).filter(f=>f.type==="dir").map(f=>f.name).sort((a,b)=>a.localeCompare(b,"de"));
+    if(!dirs.length){ box.innerHTML = '<p class="status">Noch keine Themen-Ordner in „themen“.</p>'; return; }
+    box.innerHTML = "";
+    dirs.forEach(d => {
+      const b = document.createElement("button"), cur = S.thema.quelle==="github" && S.thema.name===d;
+      b.innerHTML = `<span>📁 ${esc(pretty(d))}</span><small>${cur ? "geöffnet" : "öffnen"}</small>`;
+      b.onclick = async () => {
+        if(!cur && !okToReplace()) return;
+        b.querySelector("small").textContent = "lädt …";
+        try{ await loadGithubThema(d, {force:true}); $("themaModal").classList.remove("open"); toast("Thema „"+pretty(d)+"“ geladen.", 3000); }
+        catch(e){ alert(e.message || "Das Thema konnte nicht geladen werden."); b.querySelector("small").textContent = "öffnen"; }
+      };
+      box.appendChild(b);
+    });
+  }catch(e){ box.innerHTML = '<p class="status">Die Themenliste konnte gerade nicht geladen werden. Später nochmals „aktualisieren“.</p>'; }
+}
+$("themaBtn").onclick = () => openThema(false);
+$("gt").onclick = () => openThema(false);
+$("refreshGh").onclick = () => openThema(true);
+$("closeThema").onclick = () => $("themaModal").classList.remove("open");
+
+/* Ganzen Themen-Ordner vom Gerät öffnen (z. B. von einer Kollegin erhalten) */
+$("openFolder").onclick = () => { if(okToReplace()) $("folderInput").click(); };
+$("folderInput").onchange = async e => {
+  const all = [...e.target.files]; e.target.value = ""; if(!all.length) return;
+  const top = all[0].webkitRelativePath.split("/")[0];
+  const direct = all.filter(f => f.webkitRelativePath.split("/").length===2).sort((a,b)=>a.name.localeCompare(b.name,"de",{numeric:true}));
+  const blocks = [];
+  for(const f of direct.filter(f=>/\.json$/i.test(f.name))){
+    try{ const d = JSON.parse(await f.text());
+      if(Array.isArray(d.lektionen)) blocksFromOldThema(d).forEach(b=>blocks.push(b));
+      else blocks.push({file:f.name, data:normBlock(d), dirty:false}); }catch(err){}
+  }
+  if(!blocks.length) return alert("In diesem Ordner wurden keine Block-Dateien (.json) gefunden.");
+  const materials = direct.filter(f=>MEDIA.test(f.name)).map(f => ({name:f.name, url:URL.createObjectURL(f)}));
+  applyThema({name:top, titel:pretty(top), quelle:"ordner"}, blocks, materials, false);
+  $("themaModal").classList.remove("open");
 };
+/* Einzelne Datei: Block → zum aktuellen Thema hinzufügen; altes Themen-Format → neues Thema */
+$("openFile").onclick = () => $("fileInput").click();
+$("fileInput").onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ""; if(!f) return;
+  try{
+    const d = JSON.parse(await f.text());
+    if(Array.isArray(d.lektionen)){
+      if(!okToReplace()) return;
+      applyThema({name:slug(d.titel||f.name), titel:d.titel||pretty(f.name), quelle:"lokal"}, blocksFromOldThema(d), [], false);
+    } else {
+      const data = normBlock(d); let file = f.name;
+      const i = S.blocks.findIndex(b=>b.file===file);
+      if(i>=0){ if(!confirm(`„${file}“ gibt es schon in diesem Thema. Ersetzen?`)) return; S.blocks[i] = {file, data, dirty:false}; S.cur = i; }
+      else { S.blocks.push({file, data, dirty:false}); S.blocks.sort((a,b)=>a.file.localeCompare(b.file,"de",{numeric:true})); S.cur = S.blocks.findIndex(b=>b.file===file); }
+      S.active = 0; save(); renderAll();
+    }
+    $("themaModal").classList.remove("open");
+  }catch(err){ alert("Diese Datei ist keine Datei des Klassenbildschirms."); }
+};
+$("newThema").onclick = () => {
+  if(!okToReplace()) return;
+  const n = prompt("Name des neuen Themas (wird auch der Ordnername):", ""); if(n===null || !n.trim()) return;
+  const name = slug(n);
+  applyThema({name, titel:n.trim(), quelle:"lokal"}, [{file:"01-einstieg.json", data:normBlock({titel:"Einstieg"}), dirty:true}], [], false);
+  $("themaModal").classList.remove("open");
+  toast(`Neues Thema angelegt. Später bei GitHub einen Ordner „themen/${name}“ anlegen und die gespeicherten Dateien dort hochladen.`, 9000);
+};
+
+/* ================= Vollbild & wach halten ================= */
+$("fsBtn").onclick = () => { if(document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.(); };
 let wake;
 async function keepAwake(){ try{ if(!wake && navigator.wakeLock){ wake = await navigator.wakeLock.request("screen"); wake.addEventListener("release",()=>wake=null); } }catch(e){} }
 document.addEventListener("visibilitychange", () => { if(document.visibilityState==="visible") keepAwake(); });
 document.addEventListener("click", keepAwake, {once:true});
 
-/* ===== Planung als Link senden / empfangen ===== */
-const toB64 = str => btoa(String.fromCharCode(...new TextEncoder().encode(str))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
-const fromB64 = b => { b = b.replace(/-/g,"+").replace(/_/g,"/"); while(b.length%4) b += "=";
-  return new TextDecoder().decode(Uint8Array.from(atob(b), c => c.charCodeAt(0))); };
-$("shareBtn").onclick = () => {
-  const data = {steps:S.steps, goalsIntro:S.goalsIntro, goals:S.goals};
-  $("shareLink").value = location.href.split("#")[0] + "#plan=" + toB64(JSON.stringify(data));
-  $("shareMsg").textContent = "";
-  $("shareModal").classList.add("open");
-};
-$("closeShare").onclick = () => $("shareModal").classList.remove("open");
-$("copyShare").onclick = async () => {
-  const t = $("shareLink");
-  try{ await navigator.clipboard.writeText(t.value); }catch(e){ t.select(); document.execCommand("copy"); }
-  $("shareMsg").textContent = "✔ Kopiert";
-};
-function importFromLink(){
-  const m = location.hash.match(/plan=([^&]+)/); if(!m) return;
+/* ================= Start ================= */
+renderAll(); setTimer(S.lastTimer, "Countdown");
+(async () => {
+  const want = new URLSearchParams(location.search).get("thema");
   try{
-    const d = JSON.parse(fromB64(m[1]));
-    if(Array.isArray(d.steps) && confirm("Neue Planung aus dem Link übernehmen?\n(Die aktuelle Planung auf diesem Gerät wird ersetzt.)")){
-      S.steps = d.steps; S.goalsIntro = d.goalsIntro || ""; S.goals = d.goals || [];
-      S.goalsDone = []; S.active = 0; save();
+    if(want && !(S.thema.quelle==="github" && S.thema.name===want)){
+      if(okToReplace()) await loadGithubThema(want, {force:true});
+    } else if(S.thema.quelle==="github"){
+      await loadGithubThema(S.thema.name, {silent:true});   // neue Planungen vom Laptop holen
     }
-  }catch(e){ alert("Der Link konnte nicht gelesen werden."); }
-  history.replaceState(null, "", location.href.split("#")[0]);
-}
-
-importFromLink();
-renderSteps(); renderGoals(); setTimer(S.lastTimer, "Countdown");
+  }catch(e){ if(want) alert("Das Thema „"+want+"“ wurde nicht gefunden."); }
+})();
 </script>
 </body>
 </html>

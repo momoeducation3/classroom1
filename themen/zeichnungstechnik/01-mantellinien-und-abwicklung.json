@@ -1,0 +1,20 @@
+{
+  "format": "klassenbildschirm-block",
+  "version": 1,
+  "titel": "Mantellinien & Abwicklung",
+  "datum": "2026-12-15",
+  "lernzieleIntro": "Am Ende der Stunde kann ich …",
+  "lernziele": [
+    "… das Mantellinienverfahren mit der 12er-Teilung anwenden",
+    "… zusätzliche Mantellinien für Knick- und Endpunkte nutzen",
+    "… Schnittkanten und Schnittflächen auf allen 3 Ansichten konstruieren",
+    "… Abwicklung der Mantelfläche mit Schnittverlauf konstruieren"
+  ],
+  "phasen": [
+    { "titel": "Begrüssung & Ablauf", "min": 5, "sozial": "PL", "arbeit": "zuhoeren" },
+    { "titel": "8 Kurzaufgaben", "min": 50, "sozial": "PA", "arbeit": "ueben" },
+    { "titel": "Was habe ich gelernt – Was fehlt", "min": 5, "sozial": "PL", "arbeit": "diskutieren" },
+    { "titel": "Prüfungsaufgabe", "min": 25, "sozial": "EA", "arbeit": "schreiben" },
+    { "titel": "Abschluss", "min": 5, "sozial": "PL", "arbeit": "diskutieren" }
+  ]
+}
