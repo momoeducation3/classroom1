@@ -4,6 +4,25 @@
   "titel": "Herstellung",
   "datum": "",
   "lernzieleIntro": "Am Ende der Stunde kann ich …",
-  "lernziele": [],
-  "phasen": []
+  "lernziele": [
+    "Die Herstellung von Kunststoffen genau erklären",
+    "Den Prozess in Schritten erklären",
+    "Den Ausgangsstoff für die Herstellung von Kuntstoffen nennen"
+  ],
+  "phasen": [
+    {
+      "titel": "Begrüssung + Übersicht",
+      "min": 10,
+      "sozial": "PL",
+      "arbeit": "zuhoeren",
+      "material": "Ablaufplan besprechen und Lernziele aufzeigen"
+    },
+    {
+      "titel": "Video zur Herstellung von Kunsstoffen",
+      "min": 10,
+      "sozial": "PL",
+      "arbeit": "zuhoeren",
+      "material": "Video Herstellung von Kunststoffen in Moodle"
+    }
+  ]
 }
