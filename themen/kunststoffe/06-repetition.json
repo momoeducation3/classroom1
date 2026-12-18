@@ -5,5 +5,27 @@
   "datum": "",
   "lernzieleIntro": "Am Ende der Stunde kann ich …",
   "lernziele": [],
-  "phasen": []
+  "phasen": [
+    {
+      "titel": "Einleitung",
+      "min": 10,
+      "sozial": "PL",
+      "arbeit": "zuhoeren",
+      "material": ""
+    },
+    {
+      "titel": "Repetitionseinheit",
+      "min": 80,
+      "sozial": "PA",
+      "arbeit": "ueben",
+      "material": "Postenlauf in unterschiedlichen Gruppen"
+    },
+    {
+      "titel": "Abschluss",
+      "min": 10,
+      "sozial": "PL",
+      "arbeit": "diskutieren",
+      "material": "Zusammenfassung, Fragen zur Prüfung beantworten"
+    }
+  ]
 }
