@@ -5,5 +5,34 @@
   "datum": "",
   "lernzieleIntro": "Am Ende der Stunde kann ich …",
   "lernziele": [],
-  "phasen": []
+  "phasen": [
+    {
+      "titel": "Einstieg",
+      "min": 10,
+      "sozial": "PL",
+      "arbeit": "zuhoeren",
+      "material": ""
+    },
+    {
+      "titel": "Wichtige Kunststoffe",
+      "min": 30,
+      "sozial": "EA",
+      "arbeit": "lesen",
+      "material": "Fachkundebuchtext lesen und Fragebogen beantworten"
+    },
+    {
+      "titel": "Phase",
+      "min": 20,
+      "sozial": "PA",
+      "arbeit": "schreiben",
+      "material": "Lösungen austauschen und Fragebogen ergänzen"
+    },
+    {
+      "titel": "Abschluss",
+      "min": 10,
+      "sozial": "PL",
+      "arbeit": "diskutieren",
+      "material": "Zusammenfassung und Fragen beantworten"
+    }
+  ]
 }
