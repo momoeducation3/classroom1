@@ -55,13 +55,34 @@
   .agenda .mini{background:rgba(255,255,255,.16);color:#e5f2ea}
   .steps{flex:1;display:grid;grid-auto-rows:calc((100% - 3*10px)/4);gap:10px;overflow:auto;min-height:0;
     scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.35) transparent}
-  .step{display:grid;grid-template-columns:2.5rem 1fr auto;gap:10px;align-items:center;background:rgba(255,255,255,.1);
+  .step{display:grid;grid-template-columns:3rem 1fr auto;overflow:hidden;gap:10px;align-items:center;background:rgba(255,255,255,.1);
     border-radius:12px;padding:6px 8px 6px 10px;cursor:pointer}
-  .step .ic{font-size:1.45rem;line-height:1;text-align:center;display:flex;flex-direction:column;align-items:center;gap:.9rem}
+  .step .ic{font-size:1.85rem;line-height:1;text-align:center;display:flex;flex-direction:column;align-items:center;gap:.9rem}
   .step .t{font-size:1.25rem;font-weight:650;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
   .step .bar{height:5px;border-radius:3px;background:rgba(255,255,255,.25);margin-top:5px;overflow:hidden}
   .step .bar i{display:block;height:100%;background:var(--orange);width:0}
   .step .m{font-size:.78rem;opacity:.85;margin-top:3px;display:flex;justify-content:space-between;gap:6px}
+  .step .mat-t{font-size:1.02rem;line-height:1.25;margin-top:4px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+
+  /* Druckansicht (nur beim Drucken sichtbar) */
+  #printArea{display:none}
+  @media print{
+    @page{size:A4;margin:14mm}
+    html,body{height:auto;overflow:visible;background:#fff !important;color:#000}
+    .app,.modal,.toast,.overlay{display:none !important}
+    #printArea{display:block;font-family:system-ui,"Segoe UI",Roboto,sans-serif;font-size:10.5pt}
+    .pblock{break-after:page}
+    .pblock:last-child{break-after:auto}
+    .pblock .ph{font-size:9pt;color:#555;text-transform:uppercase;letter-spacing:.04em}
+    .pblock h1{font-size:17pt;margin:2px 0 8px}
+    .pblock h2{font-size:12pt;margin:14px 0 6px}
+    .pblock ul{margin:0;padding-left:18px}
+    .pblock table{width:100%;border-collapse:collapse}
+    .pblock th,.pblock td{border:1px solid #999;padding:5px 6px;vertical-align:top;text-align:left}
+    .pblock th{background:#eee;font-size:9pt}
+    .pblock td.z{white-space:nowrap;width:1%}
+    .pblock .sum{margin-top:6px;font-size:9.5pt;color:#333}
+  }
   .step .act{display:flex;flex-direction:column;gap:4px}
   .step .act button{background:rgba(255,255,255,.15);border-radius:7px;font-size:.78rem;padding:3px 6px}
   .step.done{opacity:.55}
@@ -160,6 +181,7 @@
   .dlg label{display:block;font-weight:650;margin:12px 0 6px}
   .dlg input,.dlg textarea{width:100%;font:inherit;font-size:1.1rem;padding:9px 12px;border:2px solid #d5dbe6;border-radius:12px;user-select:text}
   .dlg textarea{min-height:160px}
+  .dlg textarea.short{min-height:0;height:4.6rem}
   .dlg p{margin:6px 0;line-height:1.4}
   .grid2{display:grid;grid-template-columns:2fr 1fr;gap:10px}
   .grid2 label{margin-top:0}
@@ -246,6 +268,7 @@
   </nav>
 </div>
 <div class="toast" id="toast"></div>
+<div id="printArea"></div>
 
 <!-- Dialog: Phase -->
 <div class="modal" id="stepModal">
@@ -259,6 +282,8 @@
     <div class="chips" id="fSozial"></div>
     <label>Arbeitsform</label>
     <div class="chips" id="fArbeit"></div>
+    <label>Material – was und wo? (optional)</label>
+    <textarea id="fMat" class="short" placeholder="z. B. Arbeitsblatt 3 im Ordner hinten · Modelle im Schrank"></textarea>
     <div class="row">
       <button class="danger" id="delStep">🗑 Löschen</button>
       <button id="upStep">▲</button><button id="downStep">▼</button>
@@ -293,6 +318,12 @@
       <div><label>Datum (optional)</label><input id="bDate" type="date"></div>
     </div>
     <p class="status" id="bFile"></p>
+    <div class="row">
+      <button id="bLeft">◀ früher</button><button id="bRight">später ▶</button>
+      <button id="bCopy">📋 Kopie anlegen</button>
+      <span class="spacer"></span>
+      <button id="bPrint">🖨️ Block drucken</button><button id="tPrint">🖨️ ganzes Thema</button>
+    </div>
     <div class="row">
       <button class="danger" id="delBlock">🗑 Aus der Ansicht entfernen</button>
       <span class="spacer"></span>
@@ -364,13 +395,24 @@ function toast(msg, ms=6000){ const t=$("toast"); t.textContent=msg; t.classList
 /* Ein Block = eine Unterrichtseinheit = eine Datei */
 function normBlock(l){
   if(!l || typeof l!=="object") throw new Error("leer");
-  return {
+  const d = {
     titel:String(l.titel||""), datum:String(l.datum||""),
     lernzieleIntro: l.lernzieleIntro===undefined ? INTRO : String(l.lernzieleIntro),
     lernziele:(l.lernziele||[]).map(String),
     phasen:(l.phasen||l.steps||[]).map(p=>({titel:String(p.titel||p.title||"Phase"), min:Math.max(0,+p.min||0),
-      sozial:SOZIAL[p.sozial]?p.sozial:"PL", arbeit:ARBEIT[p.arbeit]?p.arbeit:"zuhoeren"}))
+      sozial:SOZIAL[p.sozial]?p.sozial:"PL", arbeit:ARBEIT[p.arbeit]?p.arbeit:"zuhoeren", material:String(p.material||"")}))
   };
+  if(typeof l.nr==="number") d.nr = l.nr;   // Reihenfolge im Thema (sonst Nummer vorne im Dateinamen)
+  return d;
+}
+/* Reihenfolge der Blöcke: Feld "nr" in der Datei, sonst Nummer vorne im Dateinamen */
+const fileNr = f => { const m = /^(\d+)/.exec(f); return m ? +m[1] : 9999; };
+const orderKey = b => typeof b.data.nr==="number" ? b.data.nr : fileNr(b.file);
+const sortBlocks = A => A.sort((a,b) => orderKey(a)-orderKey(b) || a.file.localeCompare(b.file,"de",{numeric:true}));
+function newFileName(titel){
+  let n = Math.max(S.blocks.length, ...S.blocks.map(orderKey).filter(x=>x<9999)) + 1, file = pad(n)+"-"+slug(titel)+".json";
+  while(S.blocks.some(b=>b.file===file)) file = pad(++n)+"-"+slug(titel)+".json";
+  return file;
 }
 /* altes Themen-Format (eine Datei mit vielen Lektionen) → Liste von Blöcken */
 const blocksFromOldThema = d => d.lektionen.map((l,i) => ({file:pad(i+1)+"-"+slug(l.titel||"block")+".json", data:normBlock(l), dirty:false}));
@@ -456,9 +498,7 @@ function renderBar(){
 function addBlock(){
   const t = prompt("Titel des neuen Blocks:", ""); if(t===null) return;
   const titel = t.trim() || "Neuer Block";
-  let n = S.blocks.length+1, file = pad(n)+"-"+slug(titel)+".json";
-  while(S.blocks.some(b=>b.file===file)) file = pad(++n)+"-"+slug(titel)+".json";
-  S.blocks.push({file, data:normBlock({titel}), dirty:true});
+  S.blocks.push({file:newFileName(titel), data:normBlock({titel}), dirty:true, fresh:true});
   S.cur = S.blocks.length-1; S.active = 0; save(); renderAll();
 }
 
@@ -473,7 +513,8 @@ function renderSteps(){
     el.innerHTML = `<div class="ic"><span>${so.icon}</span><span>${ar.icon}</span></div>
       <div style="min-width:0"><div class="t">${esc(st.titel)}</div>
         <div class="bar"><i style="width:${i<S.active?100:0}%"></i></div>
-        <div class="m"><span>${so.name} · ${ar.name}</span><span>${st.min}′${i<S.active?" ✓":""}</span></div></div>
+        <div class="m"><span>${so.name} · ${ar.name}</span><span>${st.min}′${i<S.active?" ✓":""}</span></div>
+        ${st.material ? `<div class="mat-t">📦 ${esc(st.material)}</div>` : ""}</div>
       <div class="act"><button class="go" title="Timer starten">⏱</button><button class="edit" title="Bearbeiten">✏️</button></div>`;
     el.onclick = e => {
       if(e.target.closest(".edit")) return openStep(i);
@@ -511,9 +552,9 @@ function chips(boxId, cat, getSel, setSel){
 }
 function openStep(i){
   editIdx = i;
-  const st = i>=0 ? blk().data.phasen[i] : {titel:"", min:10, sozial:"EA", arbeit:"lesen"};
+  const st = i>=0 ? blk().data.phasen[i] : {titel:"", min:10, sozial:"EA", arbeit:"lesen", material:""};
   $("stepDlgTitle").textContent = i>=0 ? "Phase bearbeiten" : "Neue Phase";
-  $("fTitle").value = st.titel; $("fMin").value = st.min; fSoz = st.sozial; fArb = st.arbeit;
+  $("fTitle").value = st.titel; $("fMin").value = st.min; fSoz = st.sozial; fArb = st.arbeit; $("fMat").value = st.material||"";
   chips("fSozial", SOZIAL, ()=>fSoz, k=>fSoz=k); chips("fArbeit", ARBEIT, ()=>fArb, k=>fArb=k);
   ["delStep","upStep","downStep"].forEach(id => $(id).style.display = i>=0 ? "" : "none");
   $("stepModal").classList.add("open");
@@ -524,7 +565,7 @@ $("cancelStep").onclick = closeStep;
 $("mMinus").onclick = () => $("fMin").value = Math.max(0,(+$("fMin").value||0)-1);
 $("mPlus").onclick  = () => $("fMin").value = Math.min(180,(+$("fMin").value||0)+1);
 $("saveStep").onclick = () => {
-  const P = blk().data.phasen, st = {titel:$("fTitle").value.trim()||"Phase", min:Math.max(0,+$("fMin").value||0), sozial:fSoz, arbeit:fArb};
+  const P = blk().data.phasen, st = {titel:$("fTitle").value.trim()||"Phase", min:Math.max(0,+$("fMin").value||0), sozial:fSoz, arbeit:fArb, material:$("fMat").value.trim()};
   if(editIdx>=0) P[editIdx] = st; else P.push(st);
   markDirty(); renderSteps(); renderBar(); closeStep();
 };
@@ -554,9 +595,57 @@ $("editBlock").onclick = () => {
 };
 $("cancelBlock").onclick = () => $("blockModal").classList.remove("open");
 $("saveBlock").onclick = () => {
-  const b = blk(); b.data.titel = $("bTitle").value.trim(); b.data.datum = $("bDate").value || "";
+  const b = blk(), old = b.data.titel; b.data.titel = $("bTitle").value.trim(); b.data.datum = $("bDate").value || "";
+  // noch nie gespeicherter Block: Dateiname passt sich dem neuen Titel an
+  if(b.fresh && b.data.titel && b.data.titel!==old){
+    const nr = (/^(\d+)/.exec(b.file)||[,""])[1], f = (nr ? nr+"-" : "")+slug(b.data.titel)+".json";
+    if(!S.blocks.some(x=>x!==b && x.file===f)){ const o = b.file; b.file = f;
+      if(S.done[o]){ S.done[f] = S.done[o]; delete S.done[o]; } if(S.notes[o]){ S.notes[f] = S.notes[o]; delete S.notes[o]; }
+      if(S.phase && S.phase.file===o) S.phase.file = f; }
+  }
   markDirty(); renderAll(); $("blockModal").classList.remove("open");
 };
+/* Block verschieben: Reihenfolge wird in den betroffenen Dateien als "nr" gespeichert */
+function moveBlock(d){
+  const A = S.blocks, j = S.cur+d; if(j<0 || j>=A.length) return;
+  [A[S.cur], A[j]] = [A[j], A[S.cur]];
+  A.forEach((b,i) => { if(orderKey(b)!==i+1){ b.data.nr = i+1; b.dirty = true; } });
+  S.cur = j; save(); renderAll();
+  $("blockDlgTitle").textContent = `Block ${S.cur+1} bearbeiten`;
+}
+$("bLeft").onclick = () => moveBlock(-1);
+$("bRight").onclick = () => moveBlock(1);
+$("bCopy").onclick = () => {
+  const src = blk(), data = JSON.parse(JSON.stringify(src.data));
+  data.titel = (src.data.titel || pretty(src.file)) + " (Kopie)"; data.datum = ""; delete data.nr;
+  S.blocks.push({file:newFileName(data.titel), data, dirty:true, fresh:true});
+  S.cur = S.blocks.length-1; S.active = 0; save(); renderAll();
+  $("blockDlgTitle").textContent = `Block ${S.cur+1} bearbeiten`;
+  $("bTitle").value = data.titel; $("bDate").value = ""; $("bFile").textContent = "Datei: " + blk().file;
+  toast("Kopie angelegt (am Ende). Titel anpassen und mit ◀ an die richtige Stelle schieben.", 6000);
+};
+
+/* ---- Drucken ---- */
+function printBlocks(list){
+  const rows = b => { let t = 0;
+    return b.data.phasen.map((p,i) => { const a = t; t += p.min;
+      return `<tr><td class="z">${a}′–${t}′</td><td><b>${esc(p.titel)}</b></td><td>${esc(SOZIAL[p.sozial].name)}</td>
+        <td>${esc(ARBEIT[p.arbeit].name)}</td><td>${esc(p.material||"")}</td><td class="z">${p.min}′</td></tr>`; }).join(""); };
+  $("printArea").innerHTML = list.map(b => {
+    const L = b.data, sum = L.phasen.reduce((s,p)=>s+p.min,0), nr = S.blocks.indexOf(b)+1;
+    return `<section class="pblock">
+      <div class="ph">${esc(S.thema.titel)} · Block ${nr} von ${S.blocks.length}${L.datum ? " · "+esc(new Date(L.datum+"T00:00").toLocaleDateString("de-CH",{weekday:"long",day:"numeric",month:"long",year:"numeric"})) : ""}</div>
+      <h1>${esc(bTitle(b))}</h1>
+      ${L.lernziele.length ? `<h2>Lernziele</h2><p>${esc(L.lernzieleIntro)}</p><ul>${L.lernziele.map(z=>`<li>${esc(z)}</li>`).join("")}</ul>` : ""}
+      <h2>Ablauf</h2>
+      ${L.phasen.length ? `<table><thead><tr><th>Zeit</th><th>Phase</th><th>Sozialform</th><th>Arbeitsform</th><th>Material</th><th>Dauer</th></tr></thead>
+        <tbody>${rows(b)}</tbody></table><div class="sum">Total: ${sum} Minuten</div>` : "<p>Noch keine Phasen geplant.</p>"}
+    </section>`; }).join("");
+  $("blockModal").classList.remove("open");
+  setTimeout(() => window.print(), 50);
+}
+$("bPrint").onclick = () => printBlocks([blk()]);
+$("tPrint").onclick = () => printBlocks(S.blocks);
 $("delBlock").onclick = () => {
   if(S.blocks.length<=1) return alert("Ein Thema braucht mindestens einen Block.");
   if(!confirm(`Block „${bTitle(blk())}“ aus der Ansicht entfernen?\n\nWenn die Datei bei GitHub liegt, dort ebenfalls löschen – sonst erscheint sie beim nächsten Aktualisieren wieder.`)) return;
@@ -671,7 +760,7 @@ function download(name, obj){
 $("saveBtn").onclick = () => {
   let list = S.blocks.filter(b=>b.dirty); if(!list.length) list = [blk()];
   list.forEach((b,i) => setTimeout(() => download(b.file, {format:"klassenbildschirm-block", version:1, ...b.data}), i*400));
-  list.forEach(b => b.dirty = false); save(); renderSave(); renderBar();
+  list.forEach(b => { b.dirty = false; delete b.fresh; }); save(); renderSave(); renderBar();
   toast(`Gespeichert: ${list.map(b=>b.file).join(", ")} → bei GitHub in den Ordner „themen/${S.thema.name}“ hochladen.`, 9000);
 };
 
@@ -698,8 +787,8 @@ function applyThema(thema, blocks, materials, keepDirty){
   const prevFile = S.thema && S.thema.name===thema.name ? (blk()||{}).file : null;
   if(keepDirty && S.thema && S.thema.name===thema.name){
     S.blocks.filter(b=>b.dirty).forEach(d => { const i = blocks.findIndex(b=>b.file===d.file); if(i>=0) blocks[i] = d; else blocks.push(d); });
-    blocks.sort((a,b)=>a.file.localeCompare(b.file, "de", {numeric:true}));
   }
+  sortBlocks(blocks);
   S.thema = thema; S.blocks = blocks; S.materials = materials;
   let i = prevFile ? blocks.findIndex(b=>b.file===prevFile) : -1;
   const t = blocks.findIndex(b=>b.data.datum===todayISO());
@@ -787,7 +876,7 @@ $("fileInput").onchange = async e => {
       const data = normBlock(d); let file = f.name;
       const i = S.blocks.findIndex(b=>b.file===file);
       if(i>=0){ if(!confirm(`„${file}“ gibt es schon in diesem Thema. Ersetzen?`)) return; S.blocks[i] = {file, data, dirty:false}; S.cur = i; }
-      else { S.blocks.push({file, data, dirty:false}); S.blocks.sort((a,b)=>a.file.localeCompare(b.file,"de",{numeric:true})); S.cur = S.blocks.findIndex(b=>b.file===file); }
+      else { S.blocks.push({file, data, dirty:false}); sortBlocks(S.blocks); S.cur = S.blocks.findIndex(b=>b.file===file); }
       S.active = 0; save(); renderAll();
     }
     $("themaModal").classList.remove("open");
