@@ -18,11 +18,25 @@
       "material": "Ablaufplan besprechen und Lernziele aufzeigen"
     },
     {
-      "titel": "Video zur Herstellung von Kunststoffen",
+      "titel": "Was weisst du schon?",
+      "min": 10,
+      "sozial": "PA",
+      "arbeit": "diskutieren",
+      "material": "Partnerinterview - Frageblatt A und B"
+    },
+    {
+      "titel": "Herstellung von Kunststoffen",
       "min": 10,
       "sozial": "PL",
       "arbeit": "zuhoeren",
-      "material": "Video Herstellung von Kunststoffen in Moodle"
+      "material": "Video  zur Herstellung von Kunststoffen in Moodle"
+    },
+    {
+      "titel": "Herstellung und Einteilung",
+      "min": 20,
+      "sozial": "EA",
+      "arbeit": "lesen",
+      "material": "Fachkundebuch Text lesen und Moodle Fragen beantworten"
     }
   ]
 }
