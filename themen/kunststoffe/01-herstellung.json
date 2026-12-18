@@ -34,10 +34,24 @@
     },
     {
       "titel": "Herstellung und Einteilung",
-      "min": 20,
+      "min": 25,
       "sozial": "EA",
       "arbeit": "lesen",
       "material": "Fachkundebuch Text lesen und Moodle Fragen beantworten"
+    },
+    {
+      "titel": "Repetitionstest",
+      "min": 15,
+      "sozial": "GA",
+      "arbeit": "ueben",
+      "material": "Übungsaufgaben in Moodle"
+    },
+    {
+      "titel": "Abschluss",
+      "min": 10,
+      "sozial": "EA",
+      "arbeit": "diskutieren",
+      "material": "Zusammenfassung und Feedback"
     }
   ]
 }
