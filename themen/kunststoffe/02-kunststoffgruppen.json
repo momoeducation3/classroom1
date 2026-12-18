@@ -5,5 +5,34 @@
   "datum": "",
   "lernzieleIntro": "Am Ende der Stunde kann ich …",
   "lernziele": [],
-  "phasen": []
+  "phasen": [
+    {
+      "titel": "Begrüssing + Übersicht",
+      "min": 10,
+      "sozial": "PL",
+      "arbeit": "zuhoeren",
+      "material": ""
+    },
+    {
+      "titel": "3 Gruppen von Kunststoffen",
+      "min": 40,
+      "sozial": "GA",
+      "arbeit": "lesen",
+      "material": "Gruppenpuzzle - Expertengruppe"
+    },
+    {
+      "titel": "Repetieren",
+      "min": 20,
+      "sozial": "PA",
+      "arbeit": "ueben",
+      "material": "Lernkarten"
+    },
+    {
+      "titel": "Abschluss",
+      "min": 10,
+      "sozial": "PL",
+      "arbeit": "diskutieren",
+      "material": ""
+    }
+  ]
 }
