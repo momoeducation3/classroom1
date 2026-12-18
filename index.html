@@ -61,8 +61,10 @@
   .step .t{font-size:1.25rem;font-weight:650;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
   .step .bar{height:5px;border-radius:3px;background:rgba(255,255,255,.25);margin-top:5px;overflow:hidden}
   .step .bar i{display:block;height:100%;background:var(--orange);width:0}
-  .step .m{font-size:.78rem;opacity:.85;margin-top:3px;display:flex;justify-content:space-between;gap:6px}
-  .step .mat-t{font-size:1.02rem;line-height:1.25;margin-top:4px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .step .br{display:flex;align-items:center;gap:8px;margin-top:5px}
+  .step .br .bar{flex:1;margin-top:0}
+  .step .tm{font-size:.78rem;opacity:.85;white-space:nowrap}
+  .step .mat-t{font-size:.94rem;line-height:1.25;margin-top:4px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 
   /* Druckansicht (nur beim Drucken sichtbar) */
   #printArea{display:none}
@@ -348,6 +350,13 @@
       <input type="file" id="folderInput" webkitdirectory multiple hidden>
       <input type="file" id="fileInput" accept=".json,application/json" hidden>
     </div>
+    <h4>Speichern</h4>
+    <p class="status" id="tokState"></p>
+    <div class="row" style="margin-top:4px">
+      <button id="tokSet">🔑 GitHub-Schlüssel eingeben</button>
+      <button id="tokDel">Schlüssel entfernen</button>
+      <button id="dlBlock">⬇️ Block als Datei herunterladen</button>
+    </div>
     <div class="row"><span class="spacer"></span><button id="closeThema">Schliessen</button></div>
   </div>
 </div>
@@ -512,9 +521,8 @@ function renderSteps(){
     el.className = "step" + (i===S.active?" now":"") + (i<S.active?" done":"");
     el.innerHTML = `<div class="ic"><span>${so.icon}</span><span>${ar.icon}</span></div>
       <div style="min-width:0"><div class="t">${esc(st.titel)}</div>
-        <div class="bar"><i style="width:${i<S.active?100:0}%"></i></div>
-        <div class="m"><span>${so.name} · ${ar.name}</span><span>${st.min}′${i<S.active?" ✓":""}</span></div>
-        ${st.material ? `<div class="mat-t">📦 ${esc(st.material)}</div>` : ""}</div>
+        <div class="br"><div class="bar"><i style="width:${i<S.active?100:0}%"></i></div><span class="tm">${st.min}′${i<S.active?" ✓":""}</span></div>
+        ${st.material ? `<div class="mat-t">${esc(st.material)}</div>` : ""}</div>
       <div class="act"><button class="go" title="Timer starten">⏱</button><button class="edit" title="Bearbeiten">✏️</button></div>`;
     el.onclick = e => {
       if(e.target.closest(".edit")) return openStep(i);
@@ -535,8 +543,8 @@ function drawStepBar(){
   const sec = (Date.now()-p.start)/1000, dur = st.min*60, frac = dur>0 ? sec/dur : 0;
   const i = el.querySelector(".bar i"); if(i) i.style.width = Math.min(1,frac)*100 + "%";
   el.classList.toggle("over", frac>=1);
-  const m = el.querySelector(".m span:last-child");
-  if(m) m.textContent = frac<1 ? `noch ${Math.ceil((dur-sec)/60)}′ von ${st.min}′` : `${st.min}′ · +${Math.floor((sec-dur)/60)}′`;
+  const m = el.querySelector(".tm");
+  if(m) m.textContent = frac<1 ? `noch ${Math.ceil((dur-sec)/60)}′` : `+${Math.floor((sec-dur)/60)}′`;
 }
 setInterval(drawStepBar, 1000);
 
@@ -646,10 +654,16 @@ function printBlocks(list){
 }
 $("bPrint").onclick = () => printBlocks([blk()]);
 $("tPrint").onclick = () => printBlocks(S.blocks);
-$("delBlock").onclick = () => {
+$("delBlock").onclick = async () => {
   if(S.blocks.length<=1) return alert("Ein Thema braucht mindestens einen Block.");
-  if(!confirm(`Block „${bTitle(blk())}“ aus der Ansicht entfernen?\n\nWenn die Datei bei GitHub liegt, dort ebenfalls löschen – sonst erscheint sie beim nächsten Aktualisieren wieder.`)) return;
-  S.blocks.splice(S.cur,1); S.cur = Math.max(0,S.cur-1); S.active = 0;
+  const b = blk(), onGh = canGh() && S.thema.quelle==="github" && !b.fresh;
+  if(!confirm(onGh ? `Block „${bTitle(b)}“ löschen?\n\nDie Datei ${b.file} wird auch bei GitHub gelöscht.`
+                   : `Block „${bTitle(b)}“ aus der Ansicht entfernen?\n\nWenn die Datei bei GitHub liegt, dort ebenfalls löschen – sonst erscheint sie beim nächsten Aktualisieren wieder.`)) return;
+  if(onGh){
+    try{ await ghDelete(`themen/${S.thema.name}/${b.file}`, `Planung ${S.thema.name}: ${bTitle(b)} gelöscht`); if(S.cache) delete S.cache["themen/"+S.thema.name]; }
+    catch(e){ return alert(e.message || "Löschen bei GitHub fehlgeschlagen."); }
+  }
+  S.blocks.splice(S.blocks.indexOf(b),1); S.cur = Math.max(0,S.cur-1); S.active = 0;
   save(); renderAll(); $("blockModal").classList.remove("open");
 };
 
@@ -757,12 +771,86 @@ function download(name, obj){
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href), 3000);
 }
-$("saveBtn").onclick = () => {
-  let list = S.blocks.filter(b=>b.dirty); if(!list.length) list = [blk()];
-  list.forEach((b,i) => setTimeout(() => download(b.file, {format:"klassenbildschirm-block", version:1, ...b.data}), i*400));
+const blockJSON = b => JSON.stringify({format:"klassenbildschirm-block", version:1, ...b.data}, null, 2);
+function downloadBlocks(list){
+  list.forEach((b,i) => setTimeout(() => download(b.file, JSON.parse(blockJSON(b))), i*400));
   list.forEach(b => { b.dirty = false; delete b.fresh; }); save(); renderSave(); renderBar();
-  toast(`Gespeichert: ${list.map(b=>b.file).join(", ")} → bei GitHub in den Ordner „themen/${S.thema.name}“ hochladen.`, 9000);
+  toast(`Heruntergeladen: ${list.map(b=>b.file).join(", ")} → bei GitHub in den Ordner „themen/${S.thema.name}“ hochladen.`, 9000);
+}
+
+/* ---- Direkt auf GitHub speichern (Schlüssel liegt nur auf diesem Gerät, eigener Speicherplatz) ---- */
+const TOKKEY = "klassenbildschirm-github-schluessel";
+const getTok = () => { try{ return localStorage.getItem(TOKKEY) || ""; }catch(e){ return ""; } };
+const canGh = () => !!(getTok() && ghRepo());
+async function ghApi(path, opts={}){
+  const gh = ghRepo();
+  const r = await fetch(`https://api.github.com/repos/${gh.owner}/${gh.repo}${path}`, {...opts, cache:"no-store",
+    headers:{"Authorization":"Bearer "+getTok(), "Accept":"application/vnd.github+json", ...(opts.headers||{})}});
+  if(r.status===401) throw new Error("Der GitHub-Schlüssel ist ungültig oder abgelaufen. Unter 📚 einen neuen eingeben.");
+  if(r.status===403) throw new Error("Der GitHub-Schlüssel darf nicht schreiben (Berechtigung „Contents: Read and write“ fehlt).");
+  return r;
+}
+const enc = p => p.split("/").map(encodeURIComponent).join("/");
+const b64 = s => { const u = new TextEncoder().encode(s); let x = ""; for(let i=0;i<u.length;i+=8192) x += String.fromCharCode(...u.subarray(i,i+8192)); return btoa(x); };
+async function ghSha(path){
+  const r = await ghApi("/contents/"+enc(path));
+  if(r.status===404) return null;
+  if(!r.ok) throw new Error("GitHub antwortet nicht ("+r.status+").");
+  return (await r.json()).sha;
+}
+async function ghPut(path, text, msg){
+  for(let tries=0; tries<2; tries++){
+    const sha = await ghSha(path);
+    const r = await ghApi("/contents/"+enc(path), {method:"PUT", headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({message:msg, content:b64(text), ...(sha?{sha}:{})})});
+    if(r.ok) return;
+    if(r.status!==409 && r.status!==422) throw new Error("Speichern bei GitHub fehlgeschlagen ("+r.status+").");
+  }
+  throw new Error("Die Datei wurde gleichzeitig anders geändert. Bitte nochmals speichern.");
+}
+async function ghDelete(path, msg){
+  const sha = await ghSha(path); if(!sha) return;
+  const r = await ghApi("/contents/"+enc(path), {method:"DELETE", headers:{"Content-Type":"application/json"}, body:JSON.stringify({message:msg, sha})});
+  if(!r.ok) throw new Error("Löschen bei GitHub fehlgeschlagen ("+r.status+").");
+}
+let saving = false;
+$("saveBtn").onclick = async () => {
+  let list = S.blocks.filter(b=>b.dirty); if(!list.length) list = [blk()];
+  if(!canGh()){ downloadBlocks(list); return; }
+  if(saving) return; saving = true;
+  const btn = $("saveBtn"); btn.textContent = "⏳ speichert …";
+  const name = S.thema.name, done = [];
+  try{
+    for(const b of list){
+      await ghPut(`themen/${name}/${b.file}`, blockJSON(b), `Planung ${name}: ${bTitle(b)}`);
+      b.dirty = false; delete b.fresh; done.push(b.file); save();
+    }
+    if(S.thema.quelle!=="github"){ S.thema.quelle = "github"; }
+    if(S.cache){ delete S.cache["themen/"+name]; delete S.cache["themen"]; }
+    save(); toast(`✅ Bei GitHub gespeichert: ${done.join(", ")}`, 5000);
+  }catch(e){
+    save(); alert((e.message||"Speichern fehlgeschlagen.") + (done.length ? "\n\nSchon gespeichert: "+done.join(", ") : "") + "\n\nTipp: Unter 📚 kannst du den Block auch als Datei herunterladen.");
+  }finally{ saving = false; renderSave(); renderBar(); }
 };
+function renderTok(){
+  const has = !!getTok();
+  $("tokState").textContent = !ghRepo() ? "Direktes Speichern geht nur, wenn die Seite über GitHub geöffnet ist. 💾 lädt sonst Dateien herunter."
+    : has ? "✅ Auf diesem Gerät eingerichtet: 💾 speichert direkt bei GitHub." : "Nicht eingerichtet: 💾 lädt die Blöcke als Dateien herunter.";
+  $("tokDel").style.display = has ? "" : "none";
+}
+$("tokSet").onclick = async () => {
+  if(!ghRepo()) return alert("Das geht nur auf der GitHub-Seite (…github.io/classroom1).");
+  const t = (prompt("GitHub-Schlüssel einfügen (beginnt mit github_pat_):", "")||"").trim(); if(!t) return;
+  try{ localStorage.setItem(TOKKEY, t); }catch(e){ return alert("Der Schlüssel konnte auf diesem Gerät nicht gespeichert werden."); }
+  try{
+    const r = await ghApi(""); if(!r.ok) throw new Error("Das Repository wurde mit diesem Schlüssel nicht gefunden. Beim Erstellen „classroom1“ auswählen.");
+    const j = await r.json(); if(j.permissions && !j.permissions.push) throw new Error("Der Schlüssel darf nicht schreiben (Berechtigung „Contents: Read and write“ fehlt).");
+    toast("✅ Schlüssel funktioniert. 💾 speichert ab jetzt direkt bei GitHub.", 5000);
+  }catch(e){ localStorage.removeItem(TOKKEY); alert(e.message || "Der Schlüssel funktioniert nicht."); }
+  renderTok();
+};
+$("tokDel").onclick = () => { if(confirm("GitHub-Schlüssel von diesem Gerät entfernen?")){ localStorage.removeItem(TOKKEY); renderTok(); } };
+$("dlBlock").onclick = () => downloadBlocks([blk()]);
 
 /* ================= Themen laden ================= */
 function ghRepo(){
@@ -774,9 +862,11 @@ async function ghList(path, force){
   const gh = ghRepo(); if(!gh) throw new Error("kein GitHub");
   S.cache = S.cache || {};
   const c = S.cache[path];
-  if(c && !force && Date.now()-c.t < 10*60*1000) return c.items;
+  if(c && !force && Date.now()-c.t < (getTok() ? 60*1000 : 10*60*1000)) return c.items;   // mit Schlüssel höheres Abfrage-Limit
   try{
-    const r = await fetch(`https://api.github.com/repos/${gh.owner}/${gh.repo}/contents/${path.split("/").map(encodeURIComponent).join("/")}`);
+    const url = `https://api.github.com/repos/${gh.owner}/${gh.repo}/contents/${path.split("/").map(encodeURIComponent).join("/")}`;
+    let r = getTok() ? await fetch(url, {cache:"no-store", headers:{"Authorization":"Bearer "+getTok()}}) : await fetch(url);
+    if(r.status===401) r = await fetch(url);   // Schlüssel abgelaufen: ohne Schlüssel lesen
     if(r.status===404) return [];
     if(!r.ok) throw new Error(r.status);
     const items = (await r.json()).map(f => ({name:f.name, type:f.type}));
@@ -796,6 +886,13 @@ function applyThema(thema, blocks, materials, keepDirty){
   if(prevFile===null){ S.active = 0; }
   S.cur = i>=0 ? i : 0; save(); renderAll();
 }
+/* Block-Datei holen: mit Schlüssel direkt aus GitHub (sofort aktuell), sonst über die Webseite (1–2 Min. Verzögerung) */
+async function fetchBlockFile(base, f){
+  const page = () => fetch(base.split("/").map(encodeURIComponent).join("/")+"/"+encodeURIComponent(f), {cache:"no-store"});
+  if(!getTok()) return page();
+  try{ const r = await ghApi("/contents/"+enc(base+"/"+f), {headers:{"Accept":"application/vnd.github.raw+json"}}); return r.ok ? r : page(); }
+  catch(e){ return page(); }
+}
 async function loadGithubThema(name, opts={}){
   const base = "themen/"+name;
   const items = await ghList(base, opts.force);
@@ -803,7 +900,7 @@ async function loadGithubThema(name, opts={}){
   const blocks = [];
   for(const f of files.filter(f=>/\.json$/i.test(f))){
     try{
-      const r = await fetch(base.split("/").map(encodeURIComponent).join("/")+"/"+encodeURIComponent(f), {cache:"no-store"});
+      const r = await fetchBlockFile(base, f);
       if(!r.ok) continue; const d = await r.json();
       if(Array.isArray(d.lektionen)) blocksFromOldThema(d).forEach(b=>blocks.push(b));
       else blocks.push({file:f, data:normBlock(d), dirty:false});
@@ -819,6 +916,7 @@ async function loadGithubThema(name, opts={}){
 const hasDirty = () => S.blocks.some(b=>b.dirty);
 const okToReplace = () => !hasDirty() || confirm("Es gibt Änderungen, die noch nicht gespeichert sind (●).\nTrotzdem ein anderes Thema öffnen?");
 async function openThema(force){
+  renderTok();
   $("tState").textContent = `Aktuell: ${S.thema.titel} (${S.blocks.length} Blöcke)` + (hasDirty() ? " · ● ungespeicherte Änderungen" : "");
   $("themaModal").classList.add("open");
   const box = $("ghList");
