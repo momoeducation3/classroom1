@@ -1,0 +1,32 @@
+{
+  "format": "klassenbildschirm-block",
+  "version": 1,
+  "titel": "Einstieg",
+  "datum": "",
+  "lernzieleIntro": "Am Ende der Stunde kann ich …",
+  "lernziele": [],
+  "phasen": [
+    {
+      "titel": "Begrüssung",
+      "min": 10,
+      "sozial": "PL",
+      "arbeit": "zuhoeren",
+      "material": "Happy New Year! \nAblauf im neuen Thema - Die Nichtmetalle und Verbundwerkstoffe"
+    },
+    {
+      "titel": "Rückblick Werkstoffeinteilung",
+      "min": 10,
+      "sozial": "EA",
+      "arbeit": "diskutieren",
+      "material": "Was haben wir schon gemacht? / OneNote - Werkstoffe AO / Moodle Werkstoffe H5P"
+    },
+    {
+      "titel": "Strukturlegen - Werkstoffeinteilung",
+      "min": 20,
+      "sozial": "PA",
+      "arbeit": "diskutieren",
+      "material": "Struktur der Werkstoffeinteilung nachbauen / Fragen zu unterschiedlichen Stoffen diskutieren"
+    }
+  ],
+  "nr": 1
+}
