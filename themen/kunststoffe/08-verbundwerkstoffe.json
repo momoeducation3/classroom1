@@ -1,0 +1,52 @@
+{
+  "format": "klassenbildschirm-block",
+  "version": 1,
+  "titel": "Verbundwerkstoffe",
+  "datum": "2027-03-01",
+  "lernzieleIntro": "Am Ende der Stunde kann ich …",
+  "lernziele": [],
+  "phasen": [
+    {
+      "titel": "Einstieg",
+      "min": 10,
+      "sozial": "PL",
+      "arbeit": "zuhoeren",
+      "material": ""
+    },
+    {
+      "titel": "Prüfung besprechen",
+      "min": 10,
+      "sozial": "PL",
+      "arbeit": "diskutieren",
+      "material": ""
+    },
+    {
+      "titel": "Thema Verbundwerkstoffe",
+      "min": 20,
+      "sozial": "PA",
+      "arbeit": "lesen",
+      "material": ""
+    },
+    {
+      "titel": "Forumsbeitrag",
+      "min": 20,
+      "sozial": "GA",
+      "arbeit": "gestalten",
+      "material": ""
+    },
+    {
+      "titel": "Fragen zum Forum",
+      "min": 15,
+      "sozial": "EA",
+      "arbeit": "ueben",
+      "material": ""
+    },
+    {
+      "titel": "Abschluss",
+      "min": 10,
+      "sozial": "PL",
+      "arbeit": "diskutieren",
+      "material": ""
+    }
+  ]
+}
