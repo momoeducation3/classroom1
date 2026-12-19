@@ -2,7 +2,7 @@
   "format": "klassenbildschirm-block",
   "version": 1,
   "titel": "Einstieg",
-  "datum": "",
+  "datum": "2027-01-04",
   "lernzieleIntro": "Am Ende der Stunde kann ich …",
   "lernziele": [],
   "phasen": [
@@ -26,6 +26,27 @@
       "sozial": "PA",
       "arbeit": "diskutieren",
       "material": "Struktur der Werkstoffeinteilung nachbauen / Fragen zu unterschiedlichen Stoffen diskutieren"
+    },
+    {
+      "titel": "Repetition der Metalle",
+      "min": 20,
+      "sozial": "EA",
+      "arbeit": "ueben",
+      "material": "Repetitionseinheit"
+    },
+    {
+      "titel": "Ausblick Nichtmetalle",
+      "min": 20,
+      "sozial": "GA",
+      "arbeit": "recherche",
+      "material": ""
+    },
+    {
+      "titel": "Abschluss",
+      "min": 10,
+      "sozial": "PL",
+      "arbeit": "diskutieren",
+      "material": ""
     }
   ],
   "nr": 1
