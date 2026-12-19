@@ -1,8 +1,8 @@
 {
   "format": "klassenbildschirm-block",
   "version": 1,
-  "titel": "Repetition",
-  "datum": "",
+  "titel": "Prüfung",
+  "datum": "2027-02-22",
   "lernzieleIntro": "Am Ende der Stunde kann ich …",
   "lernziele": [],
   "phasen": [
@@ -15,10 +15,17 @@
     },
     {
       "titel": "Repetitionseinheit",
-      "min": 80,
+      "min": 35,
       "sozial": "PA",
       "arbeit": "ueben",
       "material": "Postenlauf in unterschiedlichen Gruppen"
+    },
+    {
+      "titel": "Prüfung Kunststoffe",
+      "min": 35,
+      "sozial": "EA",
+      "arbeit": "schreiben",
+      "material": ""
     },
     {
       "titel": "Abschluss",
