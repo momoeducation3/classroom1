@@ -48,6 +48,7 @@
     box-shadow:0 6px 18px rgba(0,0,0,.18)}
   .card h2{margin:0 0 8px;font-size:1.15rem;display:flex;align-items:center;gap:8px}
   .card h2 .sp{flex:1}
+  .card h2 .total{font-size:.85rem;font-weight:500;opacity:.8}
   .mini{background:rgba(0,0,0,.07);border-radius:8px;padding:3px 9px;font-size:.8rem;color:var(--muted)}
 
   /* Ablauf: 4 Felder sichtbar */
@@ -83,6 +84,9 @@
     .pblock th,.pblock td{border:1px solid #999;padding:5px 6px;vertical-align:top;text-align:left}
     .pblock th{background:#eee;font-size:9pt}
     .pblock td.z{white-space:nowrap;width:1%}
+    .pblock tr.hasinfo td{border-bottom:0}
+    .pblock tr.info td{border-top:0;padding-top:0;font-size:9.5pt;font-style:italic;color:#333;white-space:pre-wrap}
+    .pblock tr,.pblock tr.info{break-inside:avoid}
     .pblock .sum{margin-top:6px;font-size:9.5pt;color:#333}
   }
   .step .act{display:flex;flex-direction:column;gap:4px}
@@ -222,7 +226,7 @@
   <main>
     <!-- Ablauf -->
     <section class="card agenda">
-      <h2>Ablauf <span class="sp"></span><button class="mini" id="addStep">＋ Phase</button><button class="mini" id="editBlock" title="Block bearbeiten">✏️</button></h2>
+      <h2>Ablauf <span class="total" id="total"></span><span class="sp"></span><button class="mini" id="addStep">＋ Phase</button><button class="mini" id="editBlock" title="Block bearbeiten">✏️</button></h2>
       <div class="steps" id="steps"></div>
     </section>
 
@@ -286,6 +290,8 @@
     <div class="chips" id="fArbeit"></div>
     <label>Material – was und wo? (optional)</label>
     <textarea id="fMat" class="short" placeholder="z. B. Arbeitsblatt 3 im Ordner hinten · Modelle im Schrank"></textarea>
+    <label>Didaktische Hinweise (nur hier und im Ausdruck sichtbar)</label>
+    <textarea id="fDid" class="short" style="height:6.5rem" placeholder="z. B. Ziel der Phase, Impulsfragen, Differenzierung, mögliche Stolpersteine"></textarea>
     <div class="row">
       <button class="danger" id="delStep">🗑 Löschen</button>
       <button id="upStep">▲</button><button id="downStep">▼</button>
@@ -324,13 +330,28 @@
       <button id="bLeft">◀ früher</button><button id="bRight">später ▶</button>
       <button id="bCopy">📋 Kopie anlegen</button>
       <span class="spacer"></span>
-      <button id="bPrint">🖨️ Block drucken</button><button id="tPrint">🖨️ ganzes Thema</button>
+      <button id="bPrint">🖨️ Drucken …</button>
     </div>
     <div class="row">
       <button class="danger" id="delBlock">🗑 Aus der Ansicht entfernen</button>
       <span class="spacer"></span>
       <button id="cancelBlock">Abbrechen</button>
       <button class="primary" id="saveBlock">Übernehmen</button>
+    </div>
+  </div>
+</div>
+
+<!-- Dialog: Drucken -->
+<div class="modal" id="printModal">
+  <div class="dlg">
+    <h3>🖨️ Ablauf drucken</h3>
+    <label>Was drucken?</label>
+    <div class="chips"><button data-scope="block">Dieser Block</button><button data-scope="thema">Ganzes Thema (jeder Block eine Seite)</button></div>
+    <label>Didaktische Hinweise</label>
+    <div class="chips"><button data-info="1">mit Hinweisen</button><button data-info="0">ohne Hinweise</button></div>
+    <div class="row"><span class="spacer"></span>
+      <button id="cancelPrint">Abbrechen</button>
+      <button class="primary" id="doPrint">🖨️ Drucken</button>
     </div>
   </div>
 </div>
@@ -409,7 +430,7 @@ function normBlock(l){
     lernzieleIntro: l.lernzieleIntro===undefined ? INTRO : String(l.lernzieleIntro),
     lernziele:(l.lernziele||[]).map(String),
     phasen:(l.phasen||l.steps||[]).map(p=>({titel:String(p.titel||p.title||"Phase"), min:Math.max(0,+p.min||0),
-      sozial:SOZIAL[p.sozial]?p.sozial:"PL", arbeit:ARBEIT[p.arbeit]?p.arbeit:"zuhoeren", material:String(p.material||"")}))
+      sozial:SOZIAL[p.sozial]?p.sozial:"PL", arbeit:ARBEIT[p.arbeit]?p.arbeit:"zuhoeren", material:String(p.material||""), didaktik:String(p.didaktik||"")}))
   };
   if(typeof l.nr==="number") d.nr = l.nr;   // Reihenfolge im Thema (sonst Nummer vorne im Dateinamen)
   return d;
@@ -515,6 +536,7 @@ function addBlock(){
 let timerFor = null; // {file, idx}
 function renderSteps(){
   const P = blk().data.phasen, box = $("steps"); box.innerHTML = "";
+  $("total").textContent = P.length ? "· " + P.reduce((s,p)=>s+p.min,0) + " Min." : "";
   if(!P.length) box.innerHTML = '<div class="empty">Noch keine Phasen – mit „＋ Phase“ hinzufügen.</div>';
   P.forEach((st,i) => {
     const so = SOZIAL[st.sozial], ar = ARBEIT[st.arbeit], el = document.createElement("div");
@@ -562,7 +584,7 @@ function openStep(i){
   editIdx = i;
   const st = i>=0 ? blk().data.phasen[i] : {titel:"", min:10, sozial:"EA", arbeit:"lesen", material:""};
   $("stepDlgTitle").textContent = i>=0 ? "Phase bearbeiten" : "Neue Phase";
-  $("fTitle").value = st.titel; $("fMin").value = st.min; fSoz = st.sozial; fArb = st.arbeit; $("fMat").value = st.material||"";
+  $("fTitle").value = st.titel; $("fMin").value = st.min; fSoz = st.sozial; fArb = st.arbeit; $("fMat").value = st.material||""; $("fDid").value = st.didaktik||"";
   chips("fSozial", SOZIAL, ()=>fSoz, k=>fSoz=k); chips("fArbeit", ARBEIT, ()=>fArb, k=>fArb=k);
   ["delStep","upStep","downStep"].forEach(id => $(id).style.display = i>=0 ? "" : "none");
   $("stepModal").classList.add("open");
@@ -573,7 +595,7 @@ $("cancelStep").onclick = closeStep;
 $("mMinus").onclick = () => $("fMin").value = Math.max(0,(+$("fMin").value||0)-1);
 $("mPlus").onclick  = () => $("fMin").value = Math.min(180,(+$("fMin").value||0)+1);
 $("saveStep").onclick = () => {
-  const P = blk().data.phasen, st = {titel:$("fTitle").value.trim()||"Phase", min:Math.max(0,+$("fMin").value||0), sozial:fSoz, arbeit:fArb, material:$("fMat").value.trim()};
+  const P = blk().data.phasen, st = {titel:$("fTitle").value.trim()||"Phase", min:Math.max(0,+$("fMin").value||0), sozial:fSoz, arbeit:fArb, material:$("fMat").value.trim(), didaktik:$("fDid").value.trim()};
   if(editIdx>=0) P[editIdx] = st; else P.push(st);
   markDirty(); renderSteps(); renderBar(); closeStep();
 };
@@ -634,11 +656,12 @@ $("bCopy").onclick = () => {
 };
 
 /* ---- Drucken ---- */
-function printBlocks(list){
+function printBlocks(list, withInfo){
   const rows = b => { let t = 0;
     return b.data.phasen.map((p,i) => { const a = t; t += p.min;
-      return `<tr><td class="z">${a}′–${t}′</td><td><b>${esc(p.titel)}</b></td><td>${esc(SOZIAL[p.sozial].name)}</td>
-        <td>${esc(ARBEIT[p.arbeit].name)}</td><td>${esc(p.material||"")}</td><td class="z">${p.min}′</td></tr>`; }).join(""); };
+      return `<tr${withInfo && p.didaktik ? ' class="hasinfo"' : ""}><td class="z">${a}′–${t}′</td><td><b>${esc(p.titel)}</b></td><td>${esc(SOZIAL[p.sozial].name)}</td>
+        <td>${esc(ARBEIT[p.arbeit].name)}</td><td>${esc(p.material||"")}</td><td class="z">${p.min}′</td></tr>`
+        + (withInfo && p.didaktik ? `<tr class="info"><td></td><td colspan="5">${esc(p.didaktik)}</td></tr>` : ""); }).join(""); };
   $("printArea").innerHTML = list.map(b => {
     const L = b.data, sum = L.phasen.reduce((s,p)=>s+p.min,0), nr = S.blocks.indexOf(b)+1;
     return `<section class="pblock">
@@ -649,11 +672,20 @@ function printBlocks(list){
       ${L.phasen.length ? `<table><thead><tr><th>Zeit</th><th>Phase</th><th>Sozialform</th><th>Arbeitsform</th><th>Material</th><th>Dauer</th></tr></thead>
         <tbody>${rows(b)}</tbody></table><div class="sum">Total: ${sum} Minuten</div>` : "<p>Noch keine Phasen geplant.</p>"}
     </section>`; }).join("");
-  $("blockModal").classList.remove("open");
+  $("blockModal").classList.remove("open"); $("printModal").classList.remove("open");
   setTimeout(() => window.print(), 50);
 }
-$("bPrint").onclick = () => printBlocks([blk()]);
-$("tPrint").onclick = () => printBlocks(S.blocks);
+/* Druck-Dialog: Umfang und mit/ohne didaktische Hinweise (letzte Wahl wird gemerkt) */
+function renderPrintOpts(){
+  const o = S.printOpt = S.printOpt || {scope:"block", info:true};
+  document.querySelectorAll("#printModal [data-scope]").forEach(b => b.classList.toggle("sel", b.dataset.scope===o.scope));
+  document.querySelectorAll("#printModal [data-info]").forEach(b => b.classList.toggle("sel", (b.dataset.info==="1")===o.info));
+}
+$("bPrint").onclick = () => { renderPrintOpts(); $("blockModal").classList.remove("open"); $("printModal").classList.add("open"); };
+document.querySelectorAll("#printModal [data-scope]").forEach(b => b.onclick = () => { S.printOpt.scope = b.dataset.scope; save(); renderPrintOpts(); });
+document.querySelectorAll("#printModal [data-info]").forEach(b => b.onclick = () => { S.printOpt.info = b.dataset.info==="1"; save(); renderPrintOpts(); });
+$("cancelPrint").onclick = () => $("printModal").classList.remove("open");
+$("doPrint").onclick = () => printBlocks(S.printOpt.scope==="thema" ? S.blocks : [blk()], S.printOpt.info);
 $("delBlock").onclick = async () => {
   if(S.blocks.length<=1) return alert("Ein Thema braucht mindestens einen Block.");
   const b = blk(), onGh = canGh() && S.thema.quelle==="github" && !b.fresh;
